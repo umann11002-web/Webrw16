@@ -371,6 +371,21 @@ async function handleGenerateSurat() {
   }
 }
 
+// --- Helper: ekstrak public_id dari URL Cloudinary (fallback untuk data lama) ---
+// URL format: https://res.cloudinary.com/{cloud}/auto/upload/v123/{public_id}.ext
+function extractCloudinaryPublicId(url) {
+  if (!url) return null;
+  try {
+    const parts = url.split("/upload/");
+    if (parts.length < 2) return null;
+    // Hapus bagian versi (v1234567/) jika ada, lalu hapus ekstensi file
+    const afterUpload = parts[1].replace(/^v\d+\//, "");
+    return afterUpload.replace(/\.[^/.]+$/, ""); // hapus ekstensi
+  } catch {
+    return null;
+  }
+}
+
 // --- Fungsi Hapus Pengajuan (Hard Delete: Firestore + Cloudinary) ---
 async function handleDeletePengajuan(docId) {
   const konfirmasi = confirm("Yakin ingin menghapus pengajuan ini?\nData di Firestore dan file di Cloudinary akan dihapus permanen.");
@@ -382,17 +397,25 @@ async function handleDeletePengajuan(docId) {
     if (!snap.exists()) throw new Error("Dokumen tidak ditemukan.");
     const data = snap.data();
 
-    // 2. Kumpulkan public_id yang perlu dihapus dari Cloudinary
-    const publicIds = [];
-    if (data.filePublicId) publicIds.push(data.filePublicId);
-    if (data.fileSuratJadiPublicId) publicIds.push(data.fileSuratJadiPublicId);
+    // 2. Kumpulkan public_id — prioritas dari field tersimpan, fallback dari URL
+    const publicIds = new Set();
+    if (data.filePublicId) publicIds.add(data.filePublicId);
+    else if (data.fileUrl) {
+      const pid = extractCloudinaryPublicId(data.fileUrl);
+      if (pid) publicIds.add(pid);
+    }
+    if (data.fileSuratJadiPublicId) publicIds.add(data.fileSuratJadiPublicId);
+    else if (data.fileSuratJadiUrl) {
+      const pid = extractCloudinaryPublicId(data.fileSuratJadiUrl);
+      if (pid) publicIds.add(pid);
+    }
 
     // 3. Hapus file dari Cloudinary via Netlify Function (jika ada)
-    if (publicIds.length > 0) {
+    if (publicIds.size > 0) {
       const delRes = await fetch("/.netlify/functions/delete-file", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicIds }),
+        body: JSON.stringify({ publicIds: [...publicIds] }),
       });
       const delData = await delRes.json();
       if (!delRes.ok) throw new Error(delData.error || "Gagal hapus file Cloudinary");

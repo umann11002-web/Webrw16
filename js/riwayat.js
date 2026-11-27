@@ -130,6 +130,19 @@ async function tampilkanRiwayat(userId) {
   }
 }
 
+// --- Helper: ekstrak public_id dari URL Cloudinary (fallback untuk data lama) ---
+function extractCloudinaryPublicId(url) {
+  if (!url) return null;
+  try {
+    const parts = url.split("/upload/");
+    if (parts.length < 2) return null;
+    const afterUpload = parts[1].replace(/^v\d+\//, "");
+    return afterUpload.replace(/\.[^/.]+$/, "");
+  } catch {
+    return null;
+  }
+}
+
 // --- Hapus pengajuan milik user sendiri ---
 async function handleDeleteRiwayat(docId) {
   const konfirmasi = confirm("Yakin ingin menghapus pengajuan ini?\nData akan dihapus permanen dan tidak bisa dikembalikan.");
@@ -147,17 +160,25 @@ async function handleDeleteRiwayat(docId) {
       return;
     }
 
-    // Kumpulkan public_id Cloudinary yang perlu dihapus
-    const publicIds = [];
-    if (data.filePublicId) publicIds.push(data.filePublicId);
-    if (data.fileSuratJadiPublicId) publicIds.push(data.fileSuratJadiPublicId);
+    // Kumpulkan public_id — prioritas dari field tersimpan, fallback dari URL
+    const publicIds = new Set();
+    if (data.filePublicId) publicIds.add(data.filePublicId);
+    else if (data.fileUrl) {
+      const pid = extractCloudinaryPublicId(data.fileUrl);
+      if (pid) publicIds.add(pid);
+    }
+    if (data.fileSuratJadiPublicId) publicIds.add(data.fileSuratJadiPublicId);
+    else if (data.fileSuratJadiUrl) {
+      const pid = extractCloudinaryPublicId(data.fileSuratJadiUrl);
+      if (pid) publicIds.add(pid);
+    }
 
     // Hapus file dari Cloudinary (jika ada)
-    if (publicIds.length > 0) {
+    if (publicIds.size > 0) {
       await fetch("/.netlify/functions/delete-file", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publicIds }),
+        body: JSON.stringify({ publicIds: [...publicIds] }),
       });
     }
 
