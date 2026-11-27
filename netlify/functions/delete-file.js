@@ -1,7 +1,5 @@
 // Netlify Function: delete-file.js
 // Menghapus file dari Cloudinary menggunakan API Secret (aman di server-side)
-// dan menghapus dokumen dari Firestore via Firebase Admin SDK
-// Dipanggil dari admin.js (dashboard admin) dan riwayat.js (user)
 
 const cloudinary = require("cloudinary").v2;
 
@@ -12,7 +10,6 @@ exports.handler = async (event) => {
 
   try {
     const { publicIds } = JSON.parse(event.body);
-    // publicIds: array of public_id strings to delete (bisa 1 atau 2: file syarat + surat jadi)
 
     if (!publicIds || !Array.isArray(publicIds) || publicIds.length === 0) {
       return { statusCode: 400, body: JSON.stringify({ error: "publicIds harus berupa array" }) };
@@ -24,9 +21,14 @@ exports.handler = async (event) => {
       api_secret: process.env.CLOUDINARY_API_SECRET,
     });
 
-    // Hapus semua file di Cloudinary
+    // Untuk setiap public_id, coba hapus sebagai "image" dan "raw"
+    // karena file bisa berupa foto (image) atau PDF (raw)
+    // Error "not found" diabaikan — berarti tipe itu memang bukan tipe file tersebut
     const deleteResults = await Promise.all(
-      publicIds.map((pid) => cloudinary.uploader.destroy(pid, { resource_type: "auto" }))
+      publicIds.flatMap((pid) => [
+        cloudinary.uploader.destroy(pid, { resource_type: "image" }).catch(() => ({ result: "not found" })),
+        cloudinary.uploader.destroy(pid, { resource_type: "raw" }).catch(() => ({ result: "not found" })),
+      ])
     );
 
     return {
