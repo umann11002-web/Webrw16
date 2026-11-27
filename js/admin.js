@@ -62,9 +62,25 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeModalBtn = document.getElementById("close-modal-btn");
   if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
 
-  // Generate surat btn (pengganti upload-surat-form)
   const generateBtn = document.getElementById("generate-surat-btn");
   if (generateBtn) generateBtn.addEventListener("click", handleGenerateSurat);
+
+  // === EVENT DELEGATION: 1 listener di tableBody, gak pernah dobel ===
+  if (tableBody) {
+    tableBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (!id) return;
+      if (btn.classList.contains("btn-tandai-selesai")) {
+        openModal(id);
+      } else if (btn.classList.contains("btn-approve")) {
+        updateStatus(id, "Disetujui");
+      } else if (btn.classList.contains("btn-reject")) {
+        updateStatus(id, "Ditolak");
+      }
+    });
+  }
 });
 
 async function populateFilterDropdown() {
@@ -138,14 +154,13 @@ async function tampilkanPengajuan(filterValue = "semua") {
       }
       
       // Status badge
-      let statusBadge = data.status;
       const statusClass = getStatusClass(data.status);
-      statusBadge = `<span class="status-badge ${statusClass}">${data.status}</span>`;
+      const statusBadge = `<span class="status-badge ${statusClass}">${data.status}</span>`;
       
       const row = `<tr><td>${tanggal}</td><td>${data.userEmail}</td><td>${data.jenisSurat}</td><td>${data.keperluan}</td><td>${statusBadge}</td><td>${aksiAwalHTML}</td><td>${aksiLanjutanHTML}</td></tr>`;
       tableBody.innerHTML += row;
     });
-    addEventListenersToButtons();
+    // Event listener ditangani oleh event delegation di DOMContentLoaded — tidak perlu addEventListenersToButtons()
   } catch (error) {
     console.error("Error mengambil data pengajuan: ", error);
     tableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: #ef4444;"><i class="fas fa-exclamation-triangle"></i> Gagal memuat data.</td></tr>';
@@ -193,26 +208,6 @@ async function loadSummaryCounts() {
   }
 }
 
-// === FUNGSI-FUNGSI PEMBANTU (TIDAK BANYAK BERUBAH) ===
-function addEventListenersToButtons() {
-  document
-    .querySelectorAll(".btn-approve:not(.btn-tandai-selesai)")
-    .forEach((button) => {
-      button.addEventListener("click", (e) => {
-        updateStatus(e.target.dataset.id, "Disetujui");
-      });
-    });
-  document.querySelectorAll(".btn-reject").forEach((button) => {
-    button.addEventListener("click", (e) => {
-      updateStatus(e.target.dataset.id, "Ditolak");
-    });
-  });
-  document.querySelectorAll(".btn-tandai-selesai").forEach((button) => {
-    button.addEventListener("click", (e) => {
-      openModal(e.target.dataset.id);
-    });
-  });
-}
 
 async function updateStatus(docId, newStatus) {
   try {
@@ -335,9 +330,9 @@ async function handleGenerateSurat() {
     drawText(data.kewarganegaraan || "-",                                   278, 445); // 8. Kewarganegaraan
     drawText(data.alamat || "-",                                            278, 428); // 9. Alamat
     drawText(data.keperluan || "-",                                         290, 353); // 10. Keterangan Lain
-    drawText(`${hari} ${bulanNama}`,                                        462, 191); // Tanggal (Cibabat, ...)
-    drawText(tahunAkhir,                                                    558, 191); // 2 digit tahun (setelah "20" di template)
-    drawText(data.namaLengkap || "-",                                       105, 72);  // Nama Pemohon (ttd)
+    drawText(`${hari} ${bulanNama}`,                                        408, 191); // Tanggal mulai dari titik-titik
+    drawText(String(tahun),                                                  546, 191); // Tahun penuh (menimpa "20" di template jadi "2026")
+    drawText(data.namaLengkap || "-",                                        105, 72);  // Nama Pemohon (ttd)
 
     // 5. Simpan PDF jadi bytes
     statusEl.textContent = "Menyimpan PDF...";
