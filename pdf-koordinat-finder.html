@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>PDF Koordinat Finder - RW 16</title>
+  <style>
+    body { font-family: sans-serif; padding: 1rem; background: #f1f5f9; }
+    h1 { font-size: 1.2rem; color: #0f172a; }
+    p { color: #475569; font-size: 0.9rem; }
+    canvas { border: 2px solid #0284c7; cursor: crosshair; display: block; margin-top: 1rem; }
+    #info {
+      position: fixed; top: 1rem; right: 1rem;
+      background: #0f172a; color: #f8fafc;
+      padding: 1rem 1.5rem; border-radius: 8px;
+      font-size: 0.95rem; min-width: 220px;
+    }
+    #info h2 { margin: 0 0 0.5rem; font-size: 1rem; color: #38bdf8; }
+    #log { margin-top: 1rem; background: white; border-radius: 8px; padding: 1rem; max-height: 300px; overflow-y: auto; }
+    #log h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+    .log-item { font-size: 0.85rem; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding: 0.3rem 0; font-family: monospace; }
+    button { margin-top: 0.5rem; padding: 0.5rem 1rem; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>🔍 PDF Koordinat Finder — Template Surat RW 16</h1>
+  <p>Klik di titik-titik isian pada PDF di bawah untuk mendapatkan koordinat X & Y yang dipakai oleh <code>pdf-lib</code>. Halaman ini hanya untuk pengembangan, hapus setelah selesai.</p>
+
+  <div id="info">
+    <h2>📌 Koordinat Terakhir</h2>
+    <div>X (dari kiri): <strong id="cur-x">-</strong></div>
+    <div>Y (dari bawah): <strong id="cur-y">-</strong></div>
+    <div style="margin-top:0.5rem; font-size:0.8rem; color:#94a3b8;">Klik pada PDF untuk catat koordinat</div>
+  </div>
+
+  <canvas id="pdf-canvas"></canvas>
+
+  <div id="log">
+    <h2>📋 Log Koordinat (copy ke admin.js)</h2>
+    <div id="log-items"><em style="color:#94a3b8">Belum ada klik...</em></div>
+    <button onclick="document.getElementById('log-items').innerHTML='<em style=color:#94a3b8>Log dikosongkan</em>'">Reset Log</button>
+  </div>
+
+  <!-- PDF.js untuk render PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const canvas = document.getElementById('pdf-canvas');
+    const ctx = canvas.getContext('2d');
+    let pdfPageHeight = 842; // default A4
+    let scale = 1.5;
+    let renderedViewport;
+
+    async function loadPdf() {
+      const response = await fetch('/templates/surat-pengantar.pdf');
+      const arrayBuffer = await response.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale });
+      renderedViewport = viewport;
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      pdfPageHeight = page.getViewport({ scale: 1 }).height;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      // Konversi dari koordinat canvas (skala) ke koordinat PDF (poin)
+      const pdfX = Math.round(clickX / scale);
+      const pdfY = Math.round(pdfPageHeight - (clickY / scale)); // pdf-lib origin = bottom-left
+
+      document.getElementById('cur-x').textContent = pdfX;
+      document.getElementById('cur-y').textContent = pdfY;
+
+      // Tambah ke log
+      const logItems = document.getElementById('log-items');
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      item.textContent = `x: ${pdfX}, y: ${pdfY}  ← klik ke-${logItems.childElementCount + 1}`;
+      if (logItems.querySelector('em')) logItems.innerHTML = '';
+      logItems.appendChild(item);
+
+      // Gambar titik merah di canvas buat penanda
+      ctx.beginPath();
+      ctx.arc(clickX, clickY, 5, 0, 2 * Math.PI);
+      ctx.fillStyle = 'red';
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`(${pdfX}, ${pdfY})`, clickX + 8, clickY + 4);
+    });
+
+    loadPdf();
+  </script>
+</body>
+</html>

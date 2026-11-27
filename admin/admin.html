@@ -111,7 +111,6 @@
                   Jenis Surat
                   <select id="filter-jenis-surat">
                     <option value="semua">Tampilkan Semua</option>
-                    <!-- Opsi lain akan diisi oleh JavaScript -->
                   </select>
                 </th>
                 <th>Keperluan</th>
@@ -128,47 +127,59 @@
       </div>
     </main>
 
-    <!-- Modal -->
+    <!-- Modal Generate Surat Otomatis dengan pdf-lib -->
     <div class="modal-overlay" id="upload-surat-modal">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>Unggah Surat Selesai</h2>
+          <h2><i class="fas fa-file-pdf"></i> Generate Surat Otomatis</h2>
           <button class="close-btn" id="close-modal-btn">&times;</button>
         </div>
-        <form id="upload-surat-form">
-          <input type="hidden" id="pengajuan-id-hidden" />
-          <div class="form-group">
-            <label for="file-surat-jadi">Pilih File Surat (PDF)</label>
-            <input type="file" id="file-surat-jadi" accept=".pdf" required />
-          </div>
-          <button
-            type="submit"
-            class="action-btn btn-approve"
-            id="upload-final-btn"
-          >
-            Unggah & Selesaikan
-          </button>
-        </form>
+        <input type="hidden" id="pengajuan-id-hidden" />
+        <!-- Preview data warga sebelum generate -->
+        <div
+          id="preview-data-warga"
+          style="
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.88rem;
+            line-height: 2;
+          "
+        >
+          <p style="margin: 0; color: #64748b; font-style: italic">
+            <i class="fas fa-spinner fa-spin"></i> Memuat data warga...
+          </p>
+        </div>
+        <button
+          class="action-btn btn-approve"
+          id="generate-surat-btn"
+          style="width: 100%; margin-top: 0.5rem"
+        >
+          <i class="fas fa-magic"></i> Generate &amp; Selesaikan Surat
+        </button>
         <p
           id="upload-status-modal"
-          style="margin-top: 1rem; font-weight: 600"
+          style="margin-top: 1rem; font-weight: 600; text-align: center"
         ></p>
       </div>
     </div>
 
+    <!-- pdf-lib CDN untuk generate surat otomatis -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
     <script src="../js/admin-nav.js" type="module"></script>
     <script src="../js/admin.js" type="module"></script>
     <script>
-      // Set current date
-      document.addEventListener('DOMContentLoaded', () => {
-        const dateEl = document.getElementById('admin-date');
+      document.addEventListener("DOMContentLoaded", () => {
+        const dateEl = document.getElementById("admin-date");
         if (dateEl) {
           const now = new Date();
-          dateEl.textContent = now.toLocaleDateString('id-ID', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
+          dateEl.textContent = now.toLocaleDateString("id-ID", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
           });
         }
       });

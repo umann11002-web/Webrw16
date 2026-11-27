@@ -31,11 +31,15 @@
         font-weight: 600;
       }
       .form-group input,
-      .form-group textarea {
+      .form-group textarea,
+      .form-group select {
         width: 100%;
         padding: 0.8rem;
         border: 1px solid #ccc;
         border-radius: 4px;
+        font-size: 1rem;
+        background-color: white;
+        box-sizing: border-box;
       }
       .persyaratan-info {
         margin-bottom: 2rem;
@@ -82,7 +86,83 @@
 
         <form id="surat-form">
           <div class="form-group">
-            <label for="keperluan">Keperluan</label>
+            <label for="nama-lengkap">Nama Lengkap</label>
+            <input type="text" id="nama-lengkap" placeholder="Sesuai KTP" required />
+          </div>
+          <div class="form-group">
+            <label for="nik">NIK / No. KTP</label>
+            <input type="text" id="nik" placeholder="16 digit NIK" maxlength="16" required />
+          </div>
+          <div class="form-group">
+            <label for="jenis-kelamin">Jenis Kelamin</label>
+            <select id="jenis-kelamin" required>
+              <option value="" disabled selected>-- Pilih --</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="tempat-lahir">Tempat Lahir</label>
+            <input type="text" id="tempat-lahir" placeholder="Contoh: Cimahi" required />
+          </div>
+          <div class="form-group">
+            <label for="tanggal-lahir">Tanggal Lahir</label>
+            <input type="date" id="tanggal-lahir" required />
+          </div>
+          <div class="form-group">
+            <label for="agama">Agama</label>
+            <select id="agama" required>
+              <option value="" disabled selected>-- Pilih --</option>
+              <option value="Islam">Islam</option>
+              <option value="Kristen">Kristen</option>
+              <option value="Katolik">Katolik</option>
+              <option value="Hindu">Hindu</option>
+              <option value="Buddha">Buddha</option>
+              <option value="Konghucu">Konghucu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pekerjaan">Pekerjaan</label>
+            <input type="text" id="pekerjaan" placeholder="Contoh: Pelajar / Wiraswasta" required />
+          </div>
+          <div class="form-group">
+            <label for="status-perkawinan">Status Perkawinan</label>
+            <select id="status-perkawinan" required>
+              <option value="" disabled selected>-- Pilih --</option>
+              <option value="Belum Kawin">Belum Kawin</option>
+              <option value="Kawin">Kawin</option>
+              <option value="Cerai Hidup">Cerai Hidup</option>
+              <option value="Cerai Mati">Cerai Mati</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="kewarganegaraan">Kewarganegaraan</label>
+            <select id="kewarganegaraan" required>
+              <option value="" disabled selected>-- Pilih --</option>
+              <option value="WNI">WNI</option>
+              <option value="WNA">WNA</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="alamat">Alamat Lengkap</label>
+            <textarea id="alamat" rows="2" placeholder="Contoh: Jl. Pesantren No.KM.2, RT 03 / RW 16, Cibabat" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="rt">Nomor RT</label>
+            <select id="rt" required>
+              <option value="" disabled selected>-- Pilih RT --</option>
+              <option value="RT 01">RT 01</option>
+              <option value="RT 02">RT 02</option>
+              <option value="RT 03">RT 03</option>
+              <option value="RT 04">RT 04</option>
+              <option value="RT 05">RT 05</option>
+              <option value="RT 06">RT 06</option>
+              <option value="RT 07">RT 07</option>
+              <option value="RT 08">RT 08</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="keperluan">Keperluan Surat</label>
             <textarea
               id="keperluan"
               rows="3"
@@ -91,15 +171,15 @@
             ></textarea>
           </div>
           <div class="form-group">
-            <label for="file-persyaratan"
-              >Upload File Persyaratan (jadikan 1 file PDF/JPG)</label
-            >
+            <label for="file-persyaratan">
+              Upload File Persyaratan <span style="color:#64748b; font-weight:400;">(Opsional — PDF/JPG, jadikan 1 file)</span>
+            </label>
             <input
               type="file"
               id="file-persyaratan"
               accept=".pdf,.jpg,.jpeg,.png"
             />
-            <small>Fitur upload akan diaktifkan nanti.</small>
+            <small style="color:#64748b;">Lampirkan foto KTP/KK sebagai bukti identitas. Jika belum ada, bisa dikirim nanti via WhatsApp ke pengurus RW.</small>
           </div>
           <button type="submit" class="submit-btn" id="submit-btn">
             Ajukan Surat

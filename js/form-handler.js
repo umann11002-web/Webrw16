@@ -127,6 +127,17 @@ suratForm.addEventListener("submit", async (e) => {
 
   const file = document.getElementById("file-persyaratan").files[0];
   const keperluan = document.getElementById("keperluan").value;
+  const namaLengkap = document.getElementById("nama-lengkap").value.trim();
+  const nik = document.getElementById("nik").value.trim();
+  const jenisKelamin = document.getElementById("jenis-kelamin").value;
+  const tempatLahir = document.getElementById("tempat-lahir").value.trim();
+  const tanggalLahir = document.getElementById("tanggal-lahir").value;
+  const agama = document.getElementById("agama").value;
+  const pekerjaan = document.getElementById("pekerjaan").value.trim();
+  const statusPerkawinan = document.getElementById("status-perkawinan").value;
+  const kewarganegaraan = document.getElementById("kewarganegaraan").value;
+  const alamat = document.getElementById("alamat").value.trim();
+  const rt = document.getElementById("rt").value;
 
   if (!file) {
     alert("Silakan pilih file persyaratan.");
@@ -134,39 +145,40 @@ suratForm.addEventListener("submit", async (e) => {
   }
 
   submitButton.disabled = true;
-  submitButton.textContent = "Menyiapkan upload...";
+  submitButton.textContent = "Menyimpan data...";
 
   try {
-    // 1. MINTA "PAKET UPLOAD" LENGKAP DARI NETLIFY FUNCTION
-    const sigResponse = await fetch("/.netlify/functions/create-signature", {
-      method: "POST",
-    });
-    const uploadData = await sigResponse.json();
-    if (uploadData.error) throw new Error(uploadData.error);
+    let fileUrl = null;
 
-    // 2. SIAPKAN FORM DATA DENGAN SEMUA INFO DARI "PAKET"
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("api_key", uploadData.api_key);
-    formData.append("timestamp", uploadData.timestamp);
-    formData.append("signature", uploadData.signature);
-    formData.append("folder", uploadData.folder);
-    formData.append("upload_preset", uploadPreset);
+    // Upload file ke Cloudinary HANYA jika ada file yang dipilih
+    if (file) {
+      submitButton.textContent = "Menyiapkan upload...";
+      // 1. MINTA "PAKET UPLOAD" DARI NETLIFY FUNCTION
+      const sigResponse = await fetch("/.netlify/functions/create-signature", {
+        method: "POST",
+      });
+      const uploadData = await sigResponse.json();
+      if (uploadData.error) throw new Error(uploadData.error);
 
-    submitButton.textContent = "Mengunggah file...";
+      // 2. UPLOAD KE CLOUDINARY
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("api_key", uploadData.api_key);
+      formData.append("timestamp", uploadData.timestamp);
+      formData.append("signature", uploadData.signature);
+      formData.append("folder", uploadData.folder);
+      formData.append("upload_preset", uploadPreset);
 
-    // 3. KIRIM KE CLOUDINARY
-    const uploadUrl = `https://api.cloudinary.com/v1_1/${uploadData.cloud_name}/auto/upload`;
-    const uploadResponse = await fetch(uploadUrl, {
-      method: "POST",
-      body: formData,
-    });
-    const finalData = await uploadResponse.json();
-    if (finalData.error) throw new Error(finalData.error.message);
-
-    const fileUrl = finalData.secure_url;
-
-    // 4. SIMPAN KE FIRESTORE
+      submitButton.textContent = "Mengunggah file...";
+      const uploadUrl = `https://api.cloudinary.com/v1_1/${uploadData.cloud_name}/auto/upload`;
+      const uploadResponse = await fetch(uploadUrl, {
+        method: "POST",
+        body: formData,
+      });
+      const finalData = await uploadResponse.json();
+      if (finalData.error) throw new Error(finalData.error.message);
+      fileUrl = finalData.secure_url;
+    }    // 4. SIMPAN KE FIRESTORE
     submitButton.textContent = "Menyimpan data...";
     const dataPengajuan = {
       userId: currentUser.uid,
@@ -176,6 +188,17 @@ suratForm.addEventListener("submit", async (e) => {
         .getElementById("form-title")
         .textContent.replace("Form Pengajuan: ", ""),
       keperluan: keperluan,
+      namaLengkap: namaLengkap,
+      nik: nik,
+      jenisKelamin: jenisKelamin,
+      tempatLahir: tempatLahir,
+      tanggalLahir: tanggalLahir,
+      agama: agama,
+      pekerjaan: pekerjaan,
+      statusPerkawinan: statusPerkawinan,
+      kewarganegaraan: kewarganegaraan,
+      alamat: alamat,
+      rt: rt,
       status: "Menunggu Persetujuan",
       tanggalPengajuan: serverTimestamp(),
       fileUrl: fileUrl,

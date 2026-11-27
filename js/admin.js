@@ -60,9 +60,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const closeModalBtn = document.getElementById("close-modal-btn");
-  const uploadForm = document.getElementById("upload-surat-form");
   if (closeModalBtn) closeModalBtn.addEventListener("click", closeModal);
-  if (uploadForm) uploadForm.addEventListener("submit", handleUploadSuratJadi);
+
+  // Generate surat btn (pengganti upload-surat-form)
+  const generateBtn = document.getElementById("generate-surat-btn");
+  if (generateBtn) generateBtn.addEventListener("click", handleGenerateSurat);
 });
 
 async function populateFilterDropdown() {
@@ -224,65 +226,149 @@ async function updateStatus(docId, newStatus) {
   }
 }
 
-// --- Fungsi Modal (Tidak Berubah) ---
+// --- Fungsi Modal (Generate Surat Otomatis) ---
 function openModal(docId) {
   document.getElementById("pengajuan-id-hidden").value = docId;
+  document.getElementById("upload-status-modal").textContent = "";
   document.getElementById("upload-surat-modal").style.display = "flex";
+
+  // Tampilkan preview data warga
+  const previewEl = document.getElementById("preview-data-warga");
+  previewEl.innerHTML = '<p style="margin:0;color:#64748b;font-style:italic"><i class="fas fa-spinner fa-spin"></i> Memuat data warga...</p>';
+
+  getDoc(doc(db, "pengajuanSurat", docId)).then((snap) => {
+    if (snap.exists()) {
+      const d = snap.data();
+      previewEl.innerHTML = `
+        <strong style="color:#0f172a;font-size:0.95rem;">Data yang akan dicetak ke surat:</strong><br>
+        <b>Nama Lengkap:</b> ${d.namaLengkap || '-'}<br>
+        <b>NIK/KTP:</b> ${d.nik || '-'}<br>
+        <b>Jenis Kelamin:</b> ${d.jenisKelamin || '-'}<br>
+        <b>Tempat, Tgl Lahir:</b> ${d.tempatLahir || '-'}, ${d.tanggalLahir || '-'}<br>
+        <b>Agama:</b> ${d.agama || '-'}<br>
+        <b>Pekerjaan:</b> ${d.pekerjaan || '-'}<br>
+        <b>Status Perkawinan:</b> ${d.statusPerkawinan || '-'}<br>
+        <b>Kewarganegaraan:</b> ${d.kewarganegaraan || '-'}<br>
+        <b>Alamat:</b> ${d.alamat || '-'}<br>
+        <b>Keperluan:</b> ${d.keperluan || '-'}
+      `;
+    }
+  });
 }
 
 function closeModal() {
-  document.getElementById("upload-surat-form").reset();
   document.getElementById("upload-status-modal").textContent = "";
   document.getElementById("upload-surat-modal").style.display = "none";
 }
 
-async function handleUploadSuratJadi(e) {
-  e.preventDefault();
+// --- Fungsi Generate Surat PDF Otomatis dengan pdf-lib ---
+async function handleGenerateSurat() {
   const docId = document.getElementById("pengajuan-id-hidden").value;
-  const file = document.getElementById("file-surat-jadi").files[0];
-  const uploadFinalBtn = document.getElementById("upload-final-btn");
-  const uploadStatusModal = document.getElementById("upload-status-modal");
+  const generateBtn = document.getElementById("generate-surat-btn");
+  const statusEl = document.getElementById("upload-status-modal");
 
-  if (!file) {
-    alert("Silakan pilih file surat yang sudah jadi.");
-    return;
-  }
-
-  uploadFinalBtn.disabled = true;
-  uploadFinalBtn.textContent = "Mengunggah...";
-  uploadStatusModal.textContent = "";
+  generateBtn.disabled = true;
+  generateBtn.textContent = "Memproses...";
+  statusEl.textContent = "";
+  statusEl.style.color = "#0284c7";
 
   try {
+    // 1. Ambil data warga dari Firestore
+    statusEl.textContent = "Mengambil data warga...";
+    const snap = await getDoc(doc(db, "pengajuanSurat", docId));
+    if (!snap.exists()) throw new Error("Data pengajuan tidak ditemukan.");
+    const data = snap.data();
+
+    // 2. Ambil template PDF
+    statusEl.textContent = "Memuat template surat...";
+    const templateUrl = "/templates/surat-pengantar.pdf";
+    const templateResponse = await fetch(templateUrl);
+    if (!templateResponse.ok) throw new Error("Template PDF tidak ditemukan di /templates/surat-pengantar.pdf");
+    const templateBytes = await templateResponse.arrayBuffer();
+
+    // 3. Load PDF dengan pdf-lib (tersedia dari CDN di window global)
+    const { PDFDocument, rgb, StandardFonts } = PDFLib;
+    const pdfDoc = await PDFDocument.load(templateBytes);
+    const page = pdfDoc.getPages()[0];
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const fontSize = 10;
+
+    // Format tanggal hari ini untuk bagian "Cibabat, .... 20.."
+    const now = new Date();
+    const hari = now.getDate();
+    const bulanNama = now.toLocaleDateString("id-ID", { month: "long" });
+    const tahun = now.getFullYear();
+
+    // Format nomor surat otomatis
+    const nomorSurat = `${docId.substring(0, 6).toUpperCase()}/RW16/CBT/${tahun}`;
+
+    // 4. Tulis teks ke PDF menggunakan koordinat dari koordinat-finder
+    const drawText = (text, x, y) => {
+      page.drawText(String(text || "-"), {
+        x, y,
+        size: fontSize,
+        font,
+        color: rgb(0, 0, 0),
+      });
+    };
+
+    // Koordinat berdasarkan hasil klik di pdf-koordinat-finder.html
+    drawText(nomorSurat,                                     257, 801); // Nomor surat
+    drawText(data.namaLengkap || "-",                        265, 564); // 1. Nama Lengkap
+    drawText(data.nik || "-",                                288, 546); // 2. NIK/KTP
+    drawText(data.jenisKelamin || "-",                       288, 528); // 3. Jenis Kelamin
+    drawText(`${data.tempatLahir || "-"}, ${data.tanggalLahir || "-"}`, 266, 508); // 4. Tempat & Tgl Lahir
+    drawText(data.agama || "-",                              271, 488); // 5. Agama
+    drawText(data.pekerjaan || "-",                          272, 465); // 6. Pekerjaan
+    drawText(data.statusPerkawinan || "-",                   274, 449); // 7. Status Perkawinan
+    drawText(data.kewarganegaraan || "-",                    275, 430); // 8. Kewarganegaraan
+    drawText(data.alamat || "-",                             275, 410); // 9. Alamat
+    drawText(data.keperluan || "-",                          281, 353); // 10. Keterangan Lain
+    drawText(`${hari} ${bulanNama}`,                         459, 191); // Tanggal (Cibabat, ...)
+    drawText(String(tahun),                                  544, 191); // Tahun
+    drawText(data.namaLengkap || "-",                        119, 83);  // Nama Pemohon (ttd)
+
+    // 5. Simpan PDF jadi bytes
+    statusEl.textContent = "Menyimpan PDF...";
+    const pdfBytes = await pdfDoc.save();
+    const pdfBlob = new Blob([pdfBytes], { type: "application/pdf" });
+
+    // 6. Upload PDF jadi ke Cloudinary
+    statusEl.textContent = "Mengunggah surat ke server...";
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", pdfBlob, `surat-${docId}.pdf`);
     formData.append("upload_preset", "yd99selh");
 
     const cloudName = "do1ba7gkn";
-    const uploadUrl = `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`;
-
-    const uploadResponse = await fetch(uploadUrl, {
+    const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
       method: "POST",
       body: formData,
     });
-    const uploadData = await uploadResponse.json();
+    const uploadData = await uploadRes.json();
     if (uploadData.error) throw new Error(uploadData.error.message);
 
     const fileSuratJadiUrl = uploadData.secure_url;
 
-    const docRef = doc(db, "pengajuanSurat", docId);
-    await updateDoc(docRef, {
+    // 7. Update Firestore: status Selesai + simpan URL surat jadi
+    statusEl.textContent = "Menyimpan ke database...";
+    await updateDoc(doc(db, "pengajuanSurat", docId), {
       status: "Selesai",
       fileSuratJadiUrl: fileSuratJadiUrl,
     });
 
-    alert("Pengajuan berhasil diselesaikan!");
-    closeModal();
-    tampilkanPengajuan();
+    statusEl.style.color = "#16a34a";
+    statusEl.textContent = "✅ Surat berhasil di-generate dan warga bisa mengunduhnya!";
+    setTimeout(() => {
+      closeModal();
+      tampilkanPengajuan();
+    }, 2000);
+
   } catch (error) {
-    console.error("Error saat menyelesaikan pengajuan:", error);
-    uploadStatusModal.textContent = `Gagal: ${error.message}`;
+    console.error("Error generate surat:", error);
+    statusEl.style.color = "#ef4444";
+    statusEl.textContent = `❌ Gagal: ${error.message}`;
   } finally {
-    uploadFinalBtn.disabled = false;
-    uploadFinalBtn.textContent = "Unggah & Selesaikan";
+    generateBtn.disabled = false;
+    generateBtn.innerHTML = '<i class="fas fa-magic"></i> Generate &amp; Selesaikan Surat';
   }
 }
