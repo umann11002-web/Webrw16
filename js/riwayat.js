@@ -1,4 +1,3 @@
-// Import fungsi yang kita butuhkan dari Firebase SDK
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
 import {
   getAuth,
@@ -11,6 +10,9 @@ import {
   where,
   getDocs,
   orderBy,
+  doc as firestoreDoc,
+  deleteDoc,
+  getDoc,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
 // Konfigurasi Firebase-mu
@@ -33,15 +35,27 @@ const loadingEl = document.getElementById("riwayat-loading");
 const authNoticeSection = document.getElementById("auth-notice-section");
 const contentSection = document.getElementById("riwayat-content-section");
 
+let currentUserId = null;
+
 // Satpam digital + pemuat data
 onAuthStateChanged(auth, (user) => {
   if (loadingEl) loadingEl.style.display = "none";
 
   if (user) {
+    currentUserId = user.uid;
     // Jika user login, sembunyikan notice dan tampilkan riwayat
     if (authNoticeSection) authNoticeSection.style.display = "none";
     if (contentSection) contentSection.style.display = "block";
     tampilkanRiwayat(user.uid);
+
+    // Event delegation untuk tombol delete
+    if (tableBody) {
+      tableBody.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-delete-riwayat");
+        if (!btn) return;
+        handleDeleteRiwayat(btn.dataset.id);
+      });
+    }
   } else {
     // Jika belum login, tampilkan card notifikasi ramah tanpa redirect paksa
     if (contentSection) contentSection.style.display = "none";
@@ -99,7 +113,12 @@ async function tampilkanRiwayat(userId) {
           <td><strong>${data.jenisSurat || "-"}</strong></td>
           <td>${data.keperluan || "-"}</td>
           <td>${statusBadge}</td>
-          <td>${downloadButton}</td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${downloadButton}
+            <button class="btn-delete-riwayat" data-id="${doc.id}" title="Hapus Pengajuan" style="padding:0.4rem 0.8rem; background:#ef4444; color:white; border:none; border-radius:6px; cursor:pointer; font-size:0.85rem; font-weight:500;">
+              <i class="fas fa-trash"></i> Hapus
+            </button>
+          </td>
         </tr>
       `;
       tableBody.innerHTML += row;
@@ -108,5 +127,47 @@ async function tampilkanRiwayat(userId) {
     console.error("Error mengambil riwayat: ", error);
     tableBody.innerHTML =
       '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #ef4444;"><i class="fas fa-exclamation-triangle" style="margin-right: 6px;"></i> Gagal memuat riwayat.</td></tr>';
+  }
+}
+
+// --- Hapus pengajuan milik user sendiri ---
+async function handleDeleteRiwayat(docId) {
+  const konfirmasi = confirm("Yakin ingin menghapus pengajuan ini?\nData akan dihapus permanen dan tidak bisa dikembalikan.");
+  if (!konfirmasi) return;
+
+  try {
+    // Ambil data untuk dapat public_id
+    const snap = await getDoc(firestoreDoc(db, "pengajuanSurat", docId));
+    if (!snap.exists()) throw new Error("Dokumen tidak ditemukan.");
+    const data = snap.data();
+
+    // Pastikan hanya milik user sendiri (security check)
+    if (data.userId !== currentUserId) {
+      alert("❌ Kamu tidak punya izin untuk menghapus pengajuan ini.");
+      return;
+    }
+
+    // Kumpulkan public_id Cloudinary yang perlu dihapus
+    const publicIds = [];
+    if (data.filePublicId) publicIds.push(data.filePublicId);
+    if (data.fileSuratJadiPublicId) publicIds.push(data.fileSuratJadiPublicId);
+
+    // Hapus file dari Cloudinary (jika ada)
+    if (publicIds.length > 0) {
+      await fetch("/.netlify/functions/delete-file", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicIds }),
+      });
+    }
+
+    // Hapus dari Firestore
+    await deleteDoc(firestoreDoc(db, "pengajuanSurat", docId));
+
+    alert("✅ Pengajuan berhasil dihapus.");
+    tampilkanRiwayat(currentUserId);
+  } catch (error) {
+    console.error("Error hapus riwayat:", error);
+    alert(`❌ Gagal menghapus: ${error.message}`);
   }
 }

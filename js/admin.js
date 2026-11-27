@@ -13,6 +13,7 @@ import {
   doc,
   updateDoc,
   getDoc,
+  deleteDoc,
   where,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
@@ -78,6 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
         updateStatus(id, "Disetujui");
       } else if (btn.classList.contains("btn-reject")) {
         updateStatus(id, "Ditolak");
+      } else if (btn.classList.contains("btn-delete")) {
+        handleDeletePengajuan(id);
       }
     });
   }
@@ -157,7 +160,7 @@ async function tampilkanPengajuan(filterValue = "semua") {
       const statusClass = getStatusClass(data.status);
       const statusBadge = `<span class="status-badge ${statusClass}">${data.status}</span>`;
       
-      const row = `<tr><td>${tanggal}</td><td>${data.userEmail}</td><td>${data.jenisSurat}</td><td>${data.keperluan}</td><td>${statusBadge}</td><td>${aksiAwalHTML}</td><td>${aksiLanjutanHTML}</td></tr>`;
+      const row = `<tr><td>${tanggal}</td><td>${data.userEmail}</td><td>${data.jenisSurat}</td><td>${data.keperluan}</td><td>${statusBadge}</td><td>${aksiAwalHTML}</td><td>${aksiLanjutanHTML}<button class="action-btn btn-delete" data-id="${docId}" title="Hapus Pengajuan" style="margin-top:5px; background:#ef4444;"><i class="fas fa-trash"></i> Hapus</button></td></tr>`;
       tableBody.innerHTML += row;
     });
     // Event listener ditangani oleh event delegation di DOMContentLoaded — tidak perlu addEventListenersToButtons()
@@ -348,6 +351,7 @@ async function handleGenerateSurat() {
     await updateDoc(doc(db, "pengajuanSurat", docId), {
       status: "Selesai",
       fileSuratJadiUrl: fileSuratJadiUrl,
+      fileSuratJadiPublicId: uploadData.public_id || null,
     });
 
     statusEl.style.color = "#16a34a";
@@ -364,5 +368,45 @@ async function handleGenerateSurat() {
   } finally {
     generateBtn.disabled = false;
     generateBtn.innerHTML = '<i class="fas fa-magic"></i> Generate &amp; Selesaikan Surat';
+  }
+}
+
+// --- Fungsi Hapus Pengajuan (Hard Delete: Firestore + Cloudinary) ---
+async function handleDeletePengajuan(docId) {
+  const konfirmasi = confirm("Yakin ingin menghapus pengajuan ini?\nData di Firestore dan file di Cloudinary akan dihapus permanen.");
+  if (!konfirmasi) return;
+
+  try {
+    // 1. Ambil data dulu untuk dapat public_id Cloudinary
+    const snap = await getDoc(doc(db, "pengajuanSurat", docId));
+    if (!snap.exists()) throw new Error("Dokumen tidak ditemukan.");
+    const data = snap.data();
+
+    // 2. Kumpulkan public_id yang perlu dihapus dari Cloudinary
+    const publicIds = [];
+    if (data.filePublicId) publicIds.push(data.filePublicId);
+    if (data.fileSuratJadiPublicId) publicIds.push(data.fileSuratJadiPublicId);
+
+    // 3. Hapus file dari Cloudinary via Netlify Function (jika ada)
+    if (publicIds.length > 0) {
+      const delRes = await fetch("/.netlify/functions/delete-file", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ publicIds }),
+      });
+      const delData = await delRes.json();
+      if (!delRes.ok) throw new Error(delData.error || "Gagal hapus file Cloudinary");
+    }
+
+    // 4. Hapus dokumen dari Firestore
+    await deleteDoc(doc(db, "pengajuanSurat", docId));
+
+    alert("✅ Pengajuan berhasil dihapus.");
+    const currentFilter = document.getElementById("filter-jenis-surat")?.value || "semua";
+    tampilkanPengajuan(currentFilter);
+    loadSummaryCounts();
+  } catch (error) {
+    console.error("Error hapus pengajuan:", error);
+    alert(`❌ Gagal menghapus: ${error.message}`);
   }
 }

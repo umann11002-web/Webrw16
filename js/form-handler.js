@@ -139,16 +139,12 @@ suratForm.addEventListener("submit", async (e) => {
   const alamat = document.getElementById("alamat").value.trim();
   const rt = document.getElementById("rt").value;
 
-  if (!file) {
-    alert("Silakan pilih file persyaratan.");
-    return;
-  }
-
   submitButton.disabled = true;
   submitButton.textContent = "Menyimpan data...";
 
   try {
     let fileUrl = null;
+    let filePublicId = null;
 
     // Upload file ke Cloudinary HANYA jika ada file yang dipilih
     if (file) {
@@ -178,6 +174,7 @@ suratForm.addEventListener("submit", async (e) => {
       const finalData = await uploadResponse.json();
       if (finalData.error) throw new Error(finalData.error.message);
       fileUrl = finalData.secure_url;
+      filePublicId = finalData.public_id; // simpan untuk keperluan delete
     }    // 4. SIMPAN KE FIRESTORE
     submitButton.textContent = "Menyimpan data...";
     const dataPengajuan = {
@@ -202,6 +199,7 @@ suratForm.addEventListener("submit", async (e) => {
       status: "Menunggu Persetujuan",
       tanggalPengajuan: serverTimestamp(),
       fileUrl: fileUrl,
+      filePublicId: filePublicId || null,
     };
     await addDoc(collection(db, "pengajuanSurat"), dataPengajuan);
 
