@@ -290,9 +290,9 @@ async function handleGenerateSurat() {
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const pdfDoc = await PDFDocument.load(templateBytes);
     const page = pdfDoc.getPages()[0];
-    // Pakai TimesRoman biar lebih mirip font formal dokumen resmi
-    const font = await pdfDoc.embedFont(StandardFonts.TimesRoman);
-    const fontSize = 10;
+    // TimesRomanBold biar lebih tebal dan terbaca, ukuran 11
+    const font = await pdfDoc.embedFont(StandardFonts.TimesRomanBold);
+    const fontSize = 11;
 
     // Format tanggal hari ini untuk bagian "Cibabat, .... 20.."
     const now = new Date();
@@ -301,6 +301,14 @@ async function handleGenerateSurat() {
     const tahun = now.getFullYear();
     // Template udah ada teks "20" jadi kita isi 2 digit terakhir doang
     const tahunAkhir = String(tahun).slice(2);
+
+    // Format tanggal lahir dari "YYYY-MM-DD" → "DD Bulan YYYY"
+    const formatTanggalLahir = (tglStr) => {
+      if (!tglStr) return "-";
+      const [y, m, d] = tglStr.split("-");
+      const tgl = new Date(Number(y), Number(m) - 1, Number(d));
+      return tgl.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+    };
 
     // Format nomor surat otomatis
     const nomorSurat = `${docId.substring(0, 6).toUpperCase()}/RW16/CBT/${tahun}`;
@@ -320,7 +328,7 @@ async function handleGenerateSurat() {
     drawText(data.namaLengkap || "-",                                       278, 564); // 1. Nama Lengkap
     drawText(data.nik || "-",                                               278, 547); // 2. NIK/KTP
     drawText(data.jenisKelamin || "-",                                      278, 530); // 3. Jenis Kelamin
-    drawText(`${data.tempatLahir || "-"}, ${data.tanggalLahir || "-"}`,     278, 513); // 4. Tempat & Tgl Lahir
+    drawText(`${data.tempatLahir || "-"}, ${formatTanggalLahir(data.tanggalLahir)}`,     278, 513); // 4. Tempat & Tgl Lahir
     drawText(data.agama || "-",                                             278, 496); // 5. Agama
     drawText(data.pekerjaan || "-",                                         278, 479); // 6. Pekerjaan
     drawText(data.statusPerkawinan || "-",                                  278, 462); // 7. Status Perkawinan
