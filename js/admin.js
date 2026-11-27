@@ -315,11 +315,11 @@ async function handleGenerateSurat() {
     drawText(data.nik || "-",                                               278, 547); // 2. NIK/KTP
     drawText(data.jenisKelamin || "-",                                      278, 530); // 3. Jenis Kelamin
     drawText(`${data.tempatLahir || "-"}, ${formatTanggalLahir(data.tanggalLahir)}`,     278, 513); // 4. Tempat & Tgl Lahir
-    drawText(data.agama || "-",                                             278, 496); // 5. Agama
-    drawText(data.pekerjaan || "-",                                         278, 479); // 6. Pekerjaan
-    drawText(data.statusPerkawinan || "-",                                  278, 462); // 7. Status Perkawinan
-    drawText(data.kewarganegaraan || "-",                                   278, 445); // 8. Kewarganegaraan
-    drawText(data.alamat || "-",                                            278, 428); // 9. Alamat
+    drawText(data.agama || "-",                                             278, 494); // 5. Agama
+    drawText(data.pekerjaan || "-",                                         278, 475); // 6. Pekerjaan
+    drawText(data.statusPerkawinan || "-",                                  278, 456); // 7. Status Perkawinan
+    drawText(data.kewarganegaraan || "-",                                   278, 437); // 8. Kewarganegaraan
+    drawText(data.alamat || "-",                                            278, 418); // 9. Alamat
     drawText(data.keperluan || "-",                                         290, 353); // 10. Keterangan Lain
 
     // 5. Simpan PDF jadi bytes
