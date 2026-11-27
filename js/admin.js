@@ -290,7 +290,8 @@ async function handleGenerateSurat() {
     const { PDFDocument, rgb, StandardFonts } = PDFLib;
     const pdfDoc = await PDFDocument.load(templateBytes);
     const page = pdfDoc.getPages()[0];
-    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    // Pakai TimesRoman biar lebih mirip font formal dokumen resmi
+    const font = await pdfDoc.embedFont(StandardFonts.TimesRoman);
     const fontSize = 10;
 
     // Format tanggal hari ini untuk bagian "Cibabat, .... 20.."
@@ -298,6 +299,8 @@ async function handleGenerateSurat() {
     const hari = now.getDate();
     const bulanNama = now.toLocaleDateString("id-ID", { month: "long" });
     const tahun = now.getFullYear();
+    // Template udah ada teks "20" jadi kita isi 2 digit terakhir doang
+    const tahunAkhir = String(tahun).slice(2);
 
     // Format nomor surat otomatis
     const nomorSurat = `${docId.substring(0, 6).toUpperCase()}/RW16/CBT/${tahun}`;
@@ -312,21 +315,21 @@ async function handleGenerateSurat() {
       });
     };
 
-    // Koordinat berdasarkan hasil klik di pdf-koordinat-finder.html
-    drawText(nomorSurat,                                     257, 801); // Nomor surat
-    drawText(data.namaLengkap || "-",                        265, 564); // 1. Nama Lengkap
-    drawText(data.nik || "-",                                288, 546); // 2. NIK/KTP
-    drawText(data.jenisKelamin || "-",                       288, 528); // 3. Jenis Kelamin
-    drawText(`${data.tempatLahir || "-"}, ${data.tanggalLahir || "-"}`, 266, 508); // 4. Tempat & Tgl Lahir
-    drawText(data.agama || "-",                              271, 488); // 5. Agama
-    drawText(data.pekerjaan || "-",                          272, 465); // 6. Pekerjaan
-    drawText(data.statusPerkawinan || "-",                   274, 449); // 7. Status Perkawinan
-    drawText(data.kewarganegaraan || "-",                    275, 430); // 8. Kewarganegaraan
-    drawText(data.alamat || "-",                             275, 410); // 9. Alamat
-    drawText(data.keperluan || "-",                          281, 353); // 10. Keterangan Lain
-    drawText(`${hari} ${bulanNama}`,                         459, 191); // Tanggal (Cibabat, ...)
-    drawText(String(tahun),                                  544, 191); // Tahun
-    drawText(data.namaLengkap || "-",                        119, 83);  // Nama Pemohon (ttd)
+    // Koordinat — X digeser lebih ke kanan biar gak nabrak titik-titik template
+    drawText(nomorSurat,                                                    257, 801); // Nomor surat
+    drawText(data.namaLengkap || "-",                                       278, 564); // 1. Nama Lengkap
+    drawText(data.nik || "-",                                               278, 547); // 2. NIK/KTP
+    drawText(data.jenisKelamin || "-",                                      278, 530); // 3. Jenis Kelamin
+    drawText(`${data.tempatLahir || "-"}, ${data.tanggalLahir || "-"}`,     278, 513); // 4. Tempat & Tgl Lahir
+    drawText(data.agama || "-",                                             278, 496); // 5. Agama
+    drawText(data.pekerjaan || "-",                                         278, 479); // 6. Pekerjaan
+    drawText(data.statusPerkawinan || "-",                                  278, 462); // 7. Status Perkawinan
+    drawText(data.kewarganegaraan || "-",                                   278, 445); // 8. Kewarganegaraan
+    drawText(data.alamat || "-",                                            278, 428); // 9. Alamat
+    drawText(data.keperluan || "-",                                         290, 353); // 10. Keterangan Lain
+    drawText(`${hari} ${bulanNama}`,                                        462, 191); // Tanggal (Cibabat, ...)
+    drawText(tahunAkhir,                                                    558, 191); // 2 digit tahun (setelah "20" di template)
+    drawText(data.namaLengkap || "-",                                       105, 72);  // Nama Pemohon (ttd)
 
     // 5. Simpan PDF jadi bytes
     statusEl.textContent = "Menyimpan PDF...";
