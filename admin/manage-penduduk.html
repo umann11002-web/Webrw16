@@ -147,12 +147,17 @@
             <div>
               <h2><i class="fas fa-people-roof"></i> Data Piramida Rentang Usia Penduduk</h2>
               <p class="card-hint">
-                Lengkapi jumlah warga laki-laki dan perempuan berdasarkan rentang usia. Subtotal kelompok usia dan total keseluruhan dihitung otomatis secara langsung.
+                Anda dapat mengedit langsung nama rentang usia (contoh: <strong>0-11 Bulan</strong>, <strong>12-59 Bulan</strong>, <strong>5-9 Tahun</strong>), menambah/menghapus baris, dan mengatur urutan tampilnya di grafik.
               </p>
             </div>
-            <span class="badge-counter">
-              <i class="fas fa-layer-group"></i> 16 Kelompok Usia
-            </span>
+            <div class="stat-header-actions">
+              <span class="badge-counter" id="age-group-count-badge">
+                <i class="fas fa-layer-group"></i> 0 Kelompok Usia
+              </span>
+              <button type="button" class="btn-add-age-group" id="add-age-group-btn">
+                <i class="fas fa-plus"></i> Tambah Kelompok
+              </button>
+            </div>
           </div>
 
           <!-- Petunjuk Visual Kolom -->
@@ -173,9 +178,9 @@
 
           <!-- Tabel / Grid Piramida -->
           <div class="pyramid-table-container">
-            <div class="pyramid-grid-header">
+            <div class="pyramid-grid-header pyramid-grid-header-editable">
               <div class="p-col col-age-hdr">
-                <i class="fas fa-calendar-alt"></i> Rentang Usia
+                <i class="fas fa-calendar-alt"></i> Rentang Usia (Bisa Diedit)
               </div>
               <div class="p-col col-male-hdr">
                 <i class="fas fa-mars"></i> Laki-laki (Pria)
@@ -185,6 +190,9 @@
               </div>
               <div class="p-col col-subtotal-hdr">
                 <i class="fas fa-calculator"></i> Subtotal
+              </div>
+              <div class="p-col col-actions-hdr">
+                <i class="fas fa-sliders"></i> Aksi
               </div>
             </div>
 
@@ -197,7 +205,7 @@
             </div>
 
             <!-- Ringkasan Total Footer -->
-            <div class="pyramid-grid-footer">
+            <div class="pyramid-grid-footer pyramid-grid-footer-editable">
               <div class="p-col col-age-ftr">
                 <strong><i class="fas fa-chart-line"></i> Total Jiwa</strong>
               </div>
@@ -222,7 +230,15 @@
                   <small>Jiwa</small>
                 </div>
               </div>
+              <div class="p-col col-actions-ftr"></div>
             </div>
+          </div>
+
+          <!-- Tombol tambah cepat di bawah tabel -->
+          <div class="add-age-row-bar">
+            <button type="button" class="btn-add-age-group-outline" id="add-age-group-bottom-btn">
+              <i class="fas fa-plus-circle"></i> Tambah Baris Kelompok Usia Baru
+            </button>
           </div>
 
           <!-- Submit Action Area -->
@@ -236,7 +252,7 @@
       </form>
     </main>
 
-    <script src="../js/manage-penduduk.js" type="module"></script>
+    <script src="../js/manage-penduduk.js?v=2" type="module"></script>
     <script src="../js/admin-nav.js" type="module"></script>
   </body>
 </html>

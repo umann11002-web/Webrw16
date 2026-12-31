@@ -2,7 +2,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebas
 import {
   getAuth,
   onAuthStateChanged,
-  signOut,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
 import {
   getFirestore,
@@ -30,8 +29,42 @@ const kepalaKeluargaInput = document.getElementById("kepala-keluarga");
 const kelompokUmurContainer = document.getElementById("kelompok-umur-container");
 const statusMessage = document.getElementById("status-message");
 const saveBtn = document.getElementById("save-btn");
+const countBadge = document.getElementById("age-group-count-badge");
+const addTopBtn = document.getElementById("add-age-group-btn");
+const addBottomBtn = document.getElementById("add-age-group-bottom-btn");
 
 const docRef = doc(db, "statistik", "data_penduduk");
+
+let rowIdCounter = 0;
+
+// Standar 16 rentang umur bawaan jika database masih kosong
+const defaultAgeBrackets = [
+  "0-4 Tahun", "5-9 Tahun", "10-14 Tahun", "15-19 Tahun",
+  "20-24 Tahun", "25-29 Tahun", "30-34 Tahun", "35-39 Tahun",
+  "40-44 Tahun", "45-49 Tahun", "50-54 Tahun", "55-59 Tahun",
+  "60-64 Tahun", "65-69 Tahun", "70-74 Tahun", "75+ Tahun",
+];
+
+function escapeAttr(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+// Urutkan label fallback (bulan selalu didahulukan sebelum tahun)
+function sortAgeLabelsFallback(labels) {
+  return [...labels].sort((a, b) => {
+    const aIsMonth = /bulan|bln/i.test(a);
+    const bIsMonth = /bulan|bln/i.test(b);
+    if (aIsMonth !== bIsMonth) return aIsMonth ? -1 : 1;
+
+    const aNum = parseInt((a.match(/\d+/) || ["0"])[0], 10);
+    const bNum = parseInt((b.match(/\d+/) || ["0"])[0], 10);
+    return aNum - bNum;
+  });
+}
 
 // Satpam autentikasi admin
 onAuthStateChanged(auth, async (user) => {
@@ -52,107 +85,152 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
-// Standar 16 rentang umur piramida
-const defaultAgeBrackets = [
-  "0-4", "5-9", "10-14", "15-19",
-  "20-24", "25-29", "30-34", "35-39",
-  "40-44", "45-49", "50-54", "55-59",
-  "60-64", "65-69", "70-74", "75+"
-];
+function createAgeGroupRow(label = "", pria = 0, wanita = 0) {
+  rowIdCounter += 1;
+  const uid = `row-${rowIdCounter}`;
+  const subtotal = (parseInt(pria, 10) || 0) + (parseInt(wanita, 10) || 0);
+
+  const row = document.createElement("div");
+  row.className = "age-group-row age-group-row-editable";
+  row.dataset.rowId = uid;
+  row.innerHTML = `
+    <div class="p-col col-age">
+      <div class="age-label-edit-wrap">
+        <i class="fas fa-pen age-edit-icon" title="Edit label rentang usia"></i>
+        <input
+          type="text"
+          class="age-label-input"
+          value="${escapeAttr(label)}"
+          placeholder="Contoh: 0-11 Bulan"
+          aria-label="Label rentang usia"
+          required
+        />
+      </div>
+      <div class="mobile-subtotal-badge">
+        <span class="subtotal-number">${subtotal.toLocaleString("id-ID")}</span> Jiwa
+      </div>
+    </div>
+
+    <div class="p-col col-male">
+      <div class="input-stat-wrapper male-border">
+        <span class="input-prefix-icon male"><i class="fas fa-mars"></i></span>
+        <input
+          type="number"
+          id="pria-${uid}"
+          class="stat-input input-male"
+          value="${pria}"
+          min="0"
+          placeholder="0"
+          aria-label="Jumlah Laki-laki"
+          required
+        />
+      </div>
+    </div>
+
+    <div class="p-col col-female">
+      <div class="input-stat-wrapper female-border">
+        <span class="input-prefix-icon female"><i class="fas fa-venus"></i></span>
+        <input
+          type="number"
+          id="wanita-${uid}"
+          class="stat-input input-female"
+          value="${wanita}"
+          min="0"
+          placeholder="0"
+          aria-label="Jumlah Perempuan"
+          required
+        />
+      </div>
+    </div>
+
+    <div class="p-col col-subtotal">
+      <div class="subtotal-badge">
+        <span class="subtotal-number">${subtotal.toLocaleString("id-ID")}</span>
+        <span class="subtotal-label">Jiwa</span>
+      </div>
+    </div>
+
+    <div class="p-col col-actions">
+      <button type="button" class="row-action-btn btn-move-up" title="Geser ke atas" aria-label="Geser ke atas">
+        <i class="fas fa-arrow-up"></i>
+      </button>
+      <button type="button" class="row-action-btn btn-move-down" title="Geser ke bawah" aria-label="Geser ke bawah">
+        <i class="fas fa-arrow-down"></i>
+      </button>
+      <button type="button" class="row-action-btn btn-remove-row" title="Hapus kelompok usia" aria-label="Hapus kelompok usia">
+        <i class="fas fa-trash"></i>
+      </button>
+    </div>
+  `;
+  return row;
+}
+
+function updateRowCountAndOrderState() {
+  const rows = [...kelompokUmurContainer.querySelectorAll(".age-group-row")];
+  if (countBadge) {
+    countBadge.innerHTML = `<i class="fas fa-layer-group"></i> ${rows.length} Kelompok Usia`;
+  }
+  rows.forEach((row, index) => {
+    const upBtn = row.querySelector(".btn-move-up");
+    const downBtn = row.querySelector(".btn-move-down");
+    if (upBtn) upBtn.disabled = index === 0;
+    if (downBtn) downBtn.disabled = index === rows.length - 1;
+  });
+}
+
+function addNewAgeRow() {
+  const emptyHint = kelompokUmurContainer.querySelector(".pyramid-empty");
+  if (emptyHint) emptyHint.remove();
+
+  const newRow = createAgeGroupRow("", 0, 0);
+  kelompokUmurContainer.appendChild(newRow);
+  updateRowCountAndOrderState();
+  updateLiveTotals();
+
+  const labelInput = newRow.querySelector(".age-label-input");
+  labelInput?.focus();
+  newRow.scrollIntoView({ behavior: "smooth", block: "center" });
+}
 
 // Fungsi untuk memuat data dan membangun form secara dinamis
 async function loadStatistik() {
   try {
     const docSnap = await getDoc(docRef);
     let kelompokUmur = {};
+    let savedOrder = [];
 
     if (docSnap.exists()) {
       const data = docSnap.data();
       kepalaKeluargaInput.value = data.kepalaKeluarga || 0;
       kelompokUmur = data.kelompokUmur || {};
+      if (Array.isArray(data.urutanUmur)) {
+        savedOrder = data.urutanUmur;
+      }
     }
 
-    kelompokUmurContainer.innerHTML = ""; // Kosongkan loading container
+    kelompokUmurContainer.innerHTML = "";
 
-    // Urutkan kelompok umur jika ada di database, jika belum pakai bracket default
     const existingLabels = Object.keys(kelompokUmur);
-    const sortedLabels = existingLabels.length > 0
-      ? existingLabels.sort(
-          (a, b) => parseInt(a.split("-")[0]) - parseInt(b.split("-")[0])
-        )
-      : defaultAgeBrackets;
+    let orderedLabels = [];
 
-    sortedLabels.forEach((label) => {
+    if (savedOrder.length > 0) {
+      orderedLabels = savedOrder.filter((lbl) => Object.prototype.hasOwnProperty.call(kelompokUmur, lbl));
+      const extras = existingLabels.filter((lbl) => !orderedLabels.includes(lbl));
+      orderedLabels.push(...sortAgeLabelsFallback(extras));
+    } else if (existingLabels.length > 0) {
+      orderedLabels = sortAgeLabelsFallback(existingLabels);
+    } else {
+      orderedLabels = [...defaultAgeBrackets];
+    }
+
+    orderedLabels.forEach((label) => {
       const groupData = kelompokUmur[label] || {};
-      const pria = groupData.pria || 0;
-      const wanita = groupData.wanita || 0;
-      const subtotal = pria + wanita;
-
-      const row = document.createElement("div");
-      row.className = "age-group-row";
-      row.setAttribute("data-label", label);
-      row.innerHTML = `
-        <div class="p-col col-age">
-          <div class="age-pill">
-            <i class="fas fa-user-tag"></i>
-            <span class="age-range">${label}</span>
-            <span class="age-suffix">Tahun</span>
-          </div>
-          <div class="mobile-subtotal-badge">
-            <span class="subtotal-number">${subtotal.toLocaleString("id-ID")}</span> Jiwa
-          </div>
-          <label for="pria-${label}" class="sr-only">${label}</label>
-        </div>
-
-        <div class="p-col col-male">
-          <div class="input-stat-wrapper male-border">
-            <span class="input-prefix-icon male"><i class="fas fa-mars"></i></span>
-            <input
-              type="number"
-              id="pria-${label}"
-              class="stat-input input-male"
-              value="${pria}"
-              min="0"
-              placeholder="0"
-              aria-label="Jumlah Pria usia ${label}"
-              required
-            />
-          </div>
-        </div>
-
-        <div class="p-col col-female">
-          <div class="input-stat-wrapper female-border">
-            <span class="input-prefix-icon female"><i class="fas fa-venus"></i></span>
-            <input
-              type="number"
-              id="wanita-${label}"
-              class="stat-input input-female"
-              value="${wanita}"
-              min="0"
-              placeholder="0"
-              aria-label="Jumlah Wanita usia ${label}"
-              required
-            />
-          </div>
-        </div>
-
-        <div class="p-col col-subtotal">
-          <div class="subtotal-badge" id="subtotal-${label}">
-            <span class="subtotal-number">${subtotal.toLocaleString("id-ID")}</span>
-            <span class="subtotal-label">Jiwa</span>
-          </div>
-        </div>
-      `;
+      const row = createAgeGroupRow(label, groupData.pria || 0, groupData.wanita || 0);
       kelompokUmurContainer.appendChild(row);
     });
 
-    // Hitung total awal
+    updateRowCountAndOrderState();
     updateLiveTotals();
-
-    // Pasang live listener perubahan input
-    kelompokUmurContainer.addEventListener("input", updateLiveTotals);
-    kepalaKeluargaInput.addEventListener("input", updateLiveTotals);
-
   } catch (error) {
     console.error("Error memuat statistik: ", error);
     kelompokUmurContainer.innerHTML = `
@@ -164,6 +242,42 @@ async function loadStatistik() {
   }
 }
 
+// Listener sekali pasang (event delegation)
+kelompokUmurContainer?.addEventListener("input", (e) => {
+  if (e.target.matches(".input-male, .input-female")) {
+    updateLiveTotals();
+  }
+});
+
+kelompokUmurContainer?.addEventListener("click", (e) => {
+  const row = e.target.closest(".age-group-row");
+  if (!row) return;
+
+  if (e.target.closest(".btn-move-up")) {
+    const prev = row.previousElementSibling;
+    if (prev && prev.classList.contains("age-group-row")) {
+      kelompokUmurContainer.insertBefore(row, prev);
+      updateRowCountAndOrderState();
+    }
+  } else if (e.target.closest(".btn-move-down")) {
+    const next = row.nextElementSibling;
+    if (next && next.classList.contains("age-group-row")) {
+      kelompokUmurContainer.insertBefore(next, row);
+      updateRowCountAndOrderState();
+    }
+  } else if (e.target.closest(".btn-remove-row")) {
+    const labelText = row.querySelector(".age-label-input")?.value.trim() || "baris ini";
+    if (!confirm(`Hapus kelompok usia "${labelText}"?`)) return;
+    row.remove();
+    updateRowCountAndOrderState();
+    updateLiveTotals();
+  }
+});
+
+kepalaKeluargaInput?.addEventListener("input", updateLiveTotals);
+addTopBtn?.addEventListener("click", addNewAgeRow);
+addBottomBtn?.addEventListener("click", addNewAgeRow);
+
 // Fungsi live auto-calculate ringkasan data kependudukan
 function updateLiveTotals() {
   const kk = Math.max(0, parseInt(kepalaKeluargaInput.value || 0, 10));
@@ -172,10 +286,8 @@ function updateLiveTotals() {
 
   const rows = kelompokUmurContainer.querySelectorAll(".age-group-row");
   rows.forEach((row) => {
-    const priaInput = row.querySelector(`input[id^="pria-"]`);
-    const wanitaInput = row.querySelector(`input[id^="wanita-"]`);
-    const priaVal = Math.max(0, parseInt(priaInput ? priaInput.value || 0 : 0, 10));
-    const wanitaVal = Math.max(0, parseInt(wanitaInput ? wanitaInput.value || 0 : 0, 10));
+    const priaVal = Math.max(0, parseInt(row.querySelector(".input-male")?.value || 0, 10));
+    const wanitaVal = Math.max(0, parseInt(row.querySelector(".input-female")?.value || 0, 10));
     const rowSubtotal = priaVal + wanitaVal;
 
     totalPria += priaVal;
@@ -188,7 +300,6 @@ function updateLiveTotals() {
 
   const totalPenduduk = totalPria + totalWanita;
 
-  // Update ringkasan stat cards di bagian atas
   const elTotal = document.getElementById("summary-total");
   const elMale = document.getElementById("summary-male");
   const elFemale = document.getElementById("summary-female");
@@ -199,7 +310,6 @@ function updateLiveTotals() {
   if (elFemale) elFemale.textContent = totalWanita.toLocaleString("id-ID");
   if (elKK) elKK.textContent = kk.toLocaleString("id-ID");
 
-  // Update total footer di bawah grid
   const footMale = document.getElementById("foot-total-male");
   const footFemale = document.getElementById("foot-total-female");
   const footGrand = document.getElementById("foot-total-grand");
@@ -209,7 +319,6 @@ function updateLiveTotals() {
   if (footGrand) footGrand.textContent = totalPenduduk.toLocaleString("id-ID");
 }
 
-// Menampilkan pesan status toast dengan styling modern
 function showToast(message, type = "success") {
   if (!statusMessage) return;
   statusMessage.style.display = "inline-flex";
@@ -217,36 +326,65 @@ function showToast(message, type = "success") {
   const icon = type === "success" ? "fa-circle-check" : "fa-circle-exclamation";
   statusMessage.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
 
+  clearTimeout(showToast._timer);
   if (type === "success") {
-    setTimeout(() => {
+    showToast._timer = setTimeout(() => {
       statusMessage.style.display = "none";
     }, 5000);
   }
 }
 
-// Fungsi untuk menyimpan semua perubahan ke Firestore
+// Simpan perubahan beserta urutan label kustom ke Firestore
 statistikForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+
+  const rows = [...kelompokUmurContainer.querySelectorAll(".age-group-row")];
+  if (rows.length === 0) {
+    showToast("Tambahkan minimal 1 kelompok usia sebelum menyimpan.", "error");
+    return;
+  }
+
+  const newKelompokUmur = {};
+  const newUrutanUmur = [];
+  const seenLower = new Set();
+
+  for (const row of rows) {
+    const labelInput = row.querySelector(".age-label-input");
+    const label = (labelInput?.value || "").trim().replace(/\./g, "");
+
+    if (!label) {
+      showToast("Label rentang usia tidak boleh kosong.", "error");
+      labelInput?.focus();
+      return;
+    }
+
+    const lower = label.toLowerCase();
+    if (seenLower.has(lower)) {
+      showToast(`Label "${label}" duplikat. Gunakan nama kelompok usia yang berbeda.`, "error");
+      labelInput?.focus();
+      return;
+    }
+
+    seenLower.add(lower);
+    const pria = Math.max(0, parseInt(row.querySelector(".input-male")?.value || 0, 10));
+    const wanita = Math.max(0, parseInt(row.querySelector(".input-female")?.value || 0, 10));
+
+    newKelompokUmur[label] = { pria, wanita };
+    newUrutanUmur.push(label);
+  }
+
   saveBtn.disabled = true;
   saveBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Menyimpan Perubahan...`;
 
   try {
-    const newKelompokUmur = {};
-    const rows = kelompokUmurContainer.querySelectorAll(".age-group-row");
-    rows.forEach((row) => {
-      const label = row.getAttribute("data-label") || row.querySelector("label").textContent.trim();
-      const pria = Math.max(0, parseInt(row.querySelector(`input[id^="pria-"]`)?.value || 0, 10));
-      const wanita = Math.max(0, parseInt(row.querySelector(`input[id^="wanita-"]`)?.value || 0, 10));
-      newKelompokUmur[label] = { pria, wanita };
-    });
-
     const dataToSave = {
       kepalaKeluarga: Math.max(0, parseInt(kepalaKeluargaInput.value || 0, 10)),
       kelompokUmur: newKelompokUmur,
+      urutanUmur: newUrutanUmur,
     };
 
     await setDoc(docRef, dataToSave);
-    showToast("Data statistik kependudukan berhasil diperbarui dan disimpan!", "success");
+    showToast("Data statistik & label kelompok usia berhasil disimpan!", "success");
   } catch (error) {
     console.error("Error menyimpan statistik: ", error);
     showToast("Gagal menyimpan data statistik: " + error.message, "error");

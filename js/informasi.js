@@ -49,9 +49,28 @@ async function loadStatistik() {
       animateValue(document.getElementById("jumlah-wanita"), 0, totalWanita, 2000, " Jiwa");
       animateValue(document.getElementById("jumlah-pria"), 0, totalPria, 2000, " Jiwa");
 
-      const labels = Object.keys(kelompokUmur).sort(
-        (a, b) => parseInt(a.split("-")[0]) - parseInt(b.split("-")[0])
-      );
+      const existingLabels = Object.keys(kelompokUmur);
+      const savedOrder = Array.isArray(data.urutanUmur) ? data.urutanUmur : [];
+
+      const sortFallback = (arr) =>
+        [...arr].sort((a, b) => {
+          const aIsMonth = /bulan|bln/i.test(a);
+          const bIsMonth = /bulan|bln/i.test(b);
+          if (aIsMonth !== bIsMonth) return aIsMonth ? -1 : 1;
+          const aNum = parseInt((a.match(/\d+/) || ["0"])[0], 10);
+          const bNum = parseInt((b.match(/\d+/) || ["0"])[0], 10);
+          return aNum - bNum;
+        });
+
+      let labels = [];
+      if (savedOrder.length > 0) {
+        labels = savedOrder.filter((lbl) => Object.prototype.hasOwnProperty.call(kelompokUmur, lbl));
+        const extras = existingLabels.filter((lbl) => !labels.includes(lbl));
+        labels.push(...sortFallback(extras));
+      } else {
+        labels = sortFallback(existingLabels);
+      }
+
       const dataPria = labels.map((label) => kelompokUmur[label].pria || 0);
       const dataWanita = labels.map((label) => kelompokUmur[label].wanita || 0);
 
