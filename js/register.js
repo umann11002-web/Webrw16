@@ -83,19 +83,18 @@ registerForm.addEventListener("submit", async (e) => {
     });
 
     // 3. Ambil ID Token lalu kirim email verifikasi custom lewat Netlify Function + Gmail
+    // JANGAN signOut dulu agar halaman tunggu verifikasi bisa auto-masuk saat user klik link di HP
     const idToken = await user.getIdToken();
     await sendVerificationViaServer(idToken);
 
-    await signOut(auth);
-    window.location.href = `../admin/login.html?registered=verify&email=${encodeURIComponent(user.email)}`;
+    window.location.href = "../admin/verify-email.html?from=register";
   } catch (error) {
     console.error("Registrasi Gagal:", error.message);
 
     // Jika akun sudah terlanjur dibuat tetapi pengiriman email gagal,
-    // logout dan arahkan ke halaman login agar bisa klik "Kirim Ulang Email Verifikasi"
+    // tetap arahkan ke layar tunggu verifikasi agar user bisa langsung klik "Kirim Ulang"
     if (accountCreated) {
-      await signOut(auth).catch(() => {});
-      window.location.href = `../admin/login.html?registered=email_failed&email=${encodeURIComponent(email)}`;
+      window.location.href = "../admin/verify-email.html?from=register&email_failed=1";
       return;
     }
 

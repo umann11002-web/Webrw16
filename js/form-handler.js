@@ -98,13 +98,25 @@ async function loadFormDetails() {
 }
 
 // Satpam digital (ROUTE GUARD)
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   const loadingIndicator = document.getElementById("loading-indicator");
   const authNoticeSection = document.getElementById("auth-notice-section");
   const mainContent = document.getElementById("main-content");
   const authNoticeLoginBtn = document.getElementById("auth-notice-login-btn");
 
   if (user) {
+    if (!user.emailVerified) {
+      try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        const userData = userSnap.exists() ? userSnap.data() : null;
+        if (userData?.emailVerificationRequired && userData?.role !== "admin") {
+          window.location.href = `admin/verify-email.html?redirect=${encodeURIComponent(window.location.href)}`;
+          return;
+        }
+      } catch (err) {
+        console.warn("Gagal memeriksa status verifikasi:", err);
+      }
+    }
     currentUser = user;
     if (authNoticeSection) authNoticeSection.style.display = "none";
     loadFormDetails();

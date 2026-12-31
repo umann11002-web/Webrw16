@@ -38,8 +38,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const bottomNavLogin = document.getElementById("bottom-nav-login");
   const bottomNavProfil = document.getElementById("bottom-nav-profil");
 
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
+  onAuthStateChanged(auth, async (user) => {
+    let showLoggedIn = Boolean(user);
+    if (user && !user.emailVerified) {
+      try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        const userData = userSnap.exists() ? userSnap.data() : null;
+        if (userData?.emailVerificationRequired && userData?.role !== "admin") {
+          showLoggedIn = false;
+        }
+      } catch (err) {
+        console.warn("Gagal cek verifikasi navbar:", err);
+      }
+    }
+
+    if (showLoggedIn) {
       if (loginButtonNav) loginButtonNav.style.display = "none";
       if (profilDropdown) profilDropdown.style.display = "inline-block";
       if (bottomNavLogin) bottomNavLogin.style.display = "none";

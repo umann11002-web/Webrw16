@@ -59,28 +59,36 @@ async function handleVerifyEmail() {
   try {
     await applyActionCode(auth, oobCode);
 
-    // Jika user masih memiliki sesi login aktif di browser yang sama, reload & arahkan langsung ke beranda
+    // Jika user masih memiliki sesi login aktif di browser yang sama (misal daftar & verif di HP yang sama),
+    // reload token & langsung arahkan otomatis ke halaman utama tanpa login ulang
     const currentUser = await getCurrentAuthUserOnce();
     if (currentUser) {
       await currentUser.reload().catch(() => {});
+      await currentUser.getIdToken(true).catch(() => {});
       const continueBtn = document.getElementById("verify-continue-btn");
       const descEl = document.getElementById("verify-success-desc");
       if (descEl) {
         descEl.textContent =
-          "Akun Anda sudah aktif! Anda sedang dialihkan otomatis ke halaman utama...";
+          "Akun Anda sudah aktif! Mengalihkan otomatis ke Portal Warga RW 16 Cibabat...";
       }
       if (continueBtn) {
         continueBtn.href = "../index.html";
         continueBtn.innerHTML =
-          '<i class="fas fa-home"></i><span>Ke Halaman Utama</span>';
+          '<i class="fas fa-home"></i><span>Masuk ke Halaman Utama</span>';
       }
       showState("verifySuccess");
       setTimeout(() => {
         window.location.href = "../index.html";
-      }, 2200);
+      }, 1200);
       return;
     }
 
+    // Jika dibuka di perangkat lain (misal daftar di PC, verif di HP)
+    const descEl = document.getElementById("verify-success-desc");
+    if (descEl) {
+      descEl.textContent =
+        "Akun Anda sudah aktif! Jika halaman pendaftaran masih terbuka di komputer/browser lain, halaman tersebut akan otomatis masuk dalam beberapa detik. Atau klik tombol di bawah untuk masuk di perangkat ini.";
+    }
     showState("verifySuccess");
   } catch (error) {
     console.error("Verify email error:", error.code, error.message);

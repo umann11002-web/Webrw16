@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menunggu Verifikasi Email - RW 16 Cibabat</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../css/pages/auth.css?v=5" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+  </head>
+  <body class="auth-page action-page-body">
+    <div class="action-page-wrapper">
+      <div class="action-brand-top">
+        <img src="../images/Logoerwe.png" alt="Logo RW 16 Cibabat" />
+        <div>
+          <strong>RW 16 Cibabat</strong>
+          <span>Kelurahan Cibabat, Kota Cimahi</span>
+        </div>
+      </div>
+
+      <div class="auth-card action-card">
+        <!-- State: Waiting -->
+        <div id="verify-waiting-state" class="action-state">
+          <div class="action-icon-circle icon-primary verify-pulse">
+            <i class="fas fa-envelope-open-text"></i>
+          </div>
+          <h2>Menunggu Verifikasi Email</h2>
+          <p id="verify-target-text">
+            Kami telah mengirimkan tautan verifikasi ke email Anda. Silakan buka email dan klik tombol verifikasi.
+          </p>
+
+          <div class="verify-live-status" id="verify-live-status">
+            <span class="verify-live-dot"></span>
+            <span>Mendeteksi verifikasi otomatis... Halaman ini akan langsung masuk begitu email Anda terverifikasi.</span>
+          </div>
+
+          <div id="verify-feedback" class="auth-alert" style="display: none; margin-top: 1rem;"></div>
+
+          <div class="verify-actions-stack">
+            <button type="button" id="check-now-btn" class="auth-submit-btn">
+              <i class="fas fa-rotate"></i>
+              <span>Saya Sudah Verifikasi (Cek Sekarang)</span>
+            </button>
+
+            <button type="button" id="resend-email-btn" class="verify-secondary-btn">
+              <i class="fas fa-paper-plane"></i>
+              <span>Kirim Ulang Email Verifikasi</span>
+            </button>
+
+            <button type="button" id="switch-account-btn" class="verify-ghost-btn">
+              <i class="fas fa-right-from-bracket"></i>
+              <span>Ganti Akun / Kembali ke Login</span>
+            </button>
+          </div>
+
+          <div class="auth-spam-hint" style="text-align: left;">
+            <i class="fas fa-circle-info"></i>
+            Belum masuk? Tunggu 1–2 menit lalu cek folder <strong>Spam / Promosi</strong>.
+            Anda bisa memverifikasi lewat HP — tab ini akan otomatis masuk tanpa perlu mengetik ulang kata sandi.
+          </div>
+        </div>
+
+        <!-- State: Verified! -->
+        <div id="verify-done-state" class="action-state" style="display: none;">
+          <div class="action-icon-circle icon-success">
+            <i class="fas fa-check"></i>
+          </div>
+          <h2>Email Berhasil Diverifikasi!</h2>
+          <p>
+            Akun Anda sudah aktif. Mengalihkan otomatis ke Portal Warga RW 16 Cibabat...
+          </p>
+        </div>
+      </div>
+
+      <p class="action-footer-note">
+        &copy; 2027 Portal Resmi Warga RW 16 Cibabat, Kota Cimahi
+      </p>
+    </div>
+
+    <script src="../js/verify-email.js?v=1" type="module"></script>
+  </body>
+</html>

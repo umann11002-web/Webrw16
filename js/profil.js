@@ -30,9 +30,21 @@ const db = getFirestore(app);
 
 let currentUser = null;
 
-// Cek status login
-onAuthStateChanged(auth, (user) => {
+// Cek status login & verifikasi email
+onAuthStateChanged(auth, async (user) => {
   if (user) {
+    if (!user.emailVerified) {
+      try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        const userData = userSnap.exists() ? userSnap.data() : null;
+        if (userData?.emailVerificationRequired && userData?.role !== "admin") {
+          window.location.href = "verify-email.html?redirect=profil.html";
+          return;
+        }
+      } catch (err) {
+        console.warn("Gagal memeriksa status verifikasi:", err);
+      }
+    }
     currentUser = user;
     loadProfileData(user.uid);
     loadHistoryData(user.uid);

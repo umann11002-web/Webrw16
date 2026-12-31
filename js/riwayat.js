@@ -38,10 +38,21 @@ const contentSection = document.getElementById("riwayat-content-section");
 let currentUserId = null;
 
 // Satpam digital + pemuat data
-onAuthStateChanged(auth, (user) => {
-  if (loadingEl) loadingEl.style.display = "none";
-
+onAuthStateChanged(auth, async (user) => {
   if (user) {
+    if (!user.emailVerified) {
+      try {
+        const userSnap = await getDoc(firestoreDoc(db, "users", user.uid));
+        const userData = userSnap.exists() ? userSnap.data() : null;
+        if (userData?.emailVerificationRequired && userData?.role !== "admin") {
+          window.location.href = "admin/verify-email.html?redirect=../riwayat.html";
+          return;
+        }
+      } catch (err) {
+        console.warn("Gagal memeriksa status verifikasi:", err);
+      }
+    }
+    if (loadingEl) loadingEl.style.display = "none";
     currentUserId = user.uid;
     // Jika user login, sembunyikan notice dan tampilkan riwayat
     if (authNoticeSection) authNoticeSection.style.display = "none";
@@ -57,6 +68,7 @@ onAuthStateChanged(auth, (user) => {
       });
     }
   } else {
+    if (loadingEl) loadingEl.style.display = "none";
     // Jika belum login, tampilkan card notifikasi ramah tanpa redirect paksa
     if (contentSection) contentSection.style.display = "none";
     if (authNoticeSection) authNoticeSection.style.display = "block";

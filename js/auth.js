@@ -159,53 +159,23 @@ loginForm?.addEventListener("submit", async (e) => {
     const userDocSnap = await getDoc(userDocRef);
     const userData = userDocSnap.exists() ? userDocSnap.data() : null;
 
-    // 3. Wajibkan verifikasi email untuk akun baru (yang punya flag emailVerificationRequired)
+    // 3. Wajibkan verifikasi email untuk akun baru — simpan sesi sementara & arahkan ke layar tunggu auto-redirect
+    const urlParams = new URLSearchParams(window.location.search);
+    const redirectParam = urlParams.get("redirect");
+
     if (
       userData?.emailVerificationRequired &&
       userData?.role !== "admin" &&
       !user.emailVerified
     ) {
-      await signOut(auth);
-      resetSubmitButton();
-
-      if (errorMessage) {
-        errorMessage.className = "auth-alert warning";
-        errorMessage.innerHTML = `
-          <div><i class="fas fa-envelope-open-text" style="margin-right: 6px;"></i> <strong>Email belum diverifikasi.</strong> Silakan buka email Anda (cek <strong>Inbox atau folder Spam</strong>) dan klik link verifikasi terlebih dahulu.</div>
-          <button type="button" id="resend-verification-btn" class="resend-verify-btn">
-            <i class="fas fa-paper-plane"></i> Kirim Ulang Email Verifikasi
-          </button>
-        `;
-        errorMessage.style.display = "block";
-
-        const resendBtn = document.getElementById("resend-verification-btn");
-        resendBtn?.addEventListener("click", async () => {
-          resendBtn.disabled = true;
-          resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
-          try {
-            const tempCred = await signInWithEmailAndPassword(auth, email, password);
-            const idToken = await tempCred.user.getIdToken();
-            await sendAuthEmailViaServer({ type: "verifyEmail", idToken });
-            await signOut(auth);
-            resendBtn.innerHTML = '<i class="fas fa-check"></i> Terkirim! Cek Inbox / Spam';
-          } catch (resendErr) {
-            console.error("Gagal kirim ulang verifikasi:", resendErr);
-            await signOut(auth).catch(() => {});
-            resendBtn.disabled = false;
-            resendBtn.innerHTML =
-              resendErr.code === "auth/too-many-requests"
-                ? '<i class="fas fa-clock"></i> Tunggu sebentar lalu coba lagi'
-                : '<i class="fas fa-paper-plane"></i> Coba Kirim Ulang';
-          }
-        });
-      }
+      const targetUrl = redirectParam
+        ? `verify-email.html?redirect=${encodeURIComponent(redirectParam)}`
+        : "verify-email.html";
+      window.location.href = targetUrl;
       return;
     }
 
     // 4. Arahkan ke halaman tujuan sesuai role
-    const urlParams = new URLSearchParams(window.location.search);
-    const redirectParam = urlParams.get("redirect");
-
     if (userData?.role === "admin") {
       window.location.href = "../admin/admin.html";
     } else if (redirectParam) {

@@ -31,9 +31,21 @@ const saveStatus = document.getElementById("save-status");
 
 let currentUser = null;
 
-// Cek login dan muat data yang ada ke dalam form
-onAuthStateChanged(auth, (user) => {
+// Cek login, verifikasi email, dan muat data yang ada ke dalam form
+onAuthStateChanged(auth, async (user) => {
   if (user) {
+    if (!user.emailVerified) {
+      try {
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+        const userData = userSnap.exists() ? userSnap.data() : null;
+        if (userData?.emailVerificationRequired && userData?.role !== "admin") {
+          window.location.href = "verify-email.html?redirect=profil-edit.html";
+          return;
+        }
+      } catch (err) {
+        console.warn("Gagal memeriksa status verifikasi:", err);
+      }
+    }
     currentUser = user;
     loadUserProfile(user.uid);
   } else {
