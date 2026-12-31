@@ -3,7 +3,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebas
 import {
   getAuth,
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   signOut,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
 import {
@@ -29,12 +28,25 @@ auth.languageCode = "id";
 const db = getFirestore(app);
 
 // === FUNGSI UNTUK PROSES REGISTRASI ===
-
 const registerForm = document.getElementById("register-form");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const errorMessage = document.getElementById("error-message");
 const submitBtn = document.getElementById("register-submit-btn");
+
+async function sendVerificationViaServer(idToken) {
+  const res = await fetch("/.netlify/functions/send-auth-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "verifyEmail", idToken }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Gagal mengirim email verifikasi.");
+  }
+  return data;
+}
 
 registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -51,6 +63,8 @@ registerForm.addEventListener("submit", async (e) => {
     submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
   }
 
+  let accountCreated = false;
+
   try {
     // 1. Buat user di Authentication
     const userCredential = await createUserWithEmailAndPassword(
@@ -59,23 +73,32 @@ registerForm.addEventListener("submit", async (e) => {
       password
     );
     const user = userCredential.user;
-    console.log("Registrasi Auth berhasil:", user);
+    accountCreated = true;
 
-    // 2. BUAT DOKUMEN BARU DI KOLEKSI 'users' UNTUK MENYIMPAN PERAN & WAJIB VERIFIKASI
+    // 2. Buat dokumen baru di koleksi 'users' dengan role 'warga' & wajib verifikasi
     await setDoc(doc(db, "users", user.uid), {
       email: user.email,
-      role: "warga", // Tetapkan peran default sebagai 'warga'
+      role: "warga",
       emailVerificationRequired: true,
     });
 
-    // 3. KIRIM LINK VERIFIKASI EMAIL AGAR TIDAK BISA DAFTAR PAKAI EMAIL BODONG
-    await sendEmailVerification(user);
+    // 3. Ambil ID Token lalu kirim email verifikasi custom lewat Netlify Function + Gmail
+    const idToken = await user.getIdToken();
+    await sendVerificationViaServer(idToken);
 
-    console.log("Dokumen user dibuat & email verifikasi terkirim.");
     await signOut(auth);
     window.location.href = `../admin/login.html?registered=verify&email=${encodeURIComponent(user.email)}`;
   } catch (error) {
     console.error("Registrasi Gagal:", error.message);
+
+    // Jika akun sudah terlanjur dibuat tetapi pengiriman email gagal,
+    // logout dan arahkan ke halaman login agar bisa klik "Kirim Ulang Email Verifikasi"
+    if (accountCreated) {
+      await signOut(auth).catch(() => {});
+      window.location.href = `../admin/login.html?registered=email_failed&email=${encodeURIComponent(email)}`;
+      return;
+    }
+
     let msg = "Terjadi kesalahan. Silakan coba lagi.";
     if (error.code === "auth/email-already-in-use") {
       msg = "Email ini sudah terdaftar. Silakan login.";
@@ -84,7 +107,7 @@ registerForm.addEventListener("submit", async (e) => {
     } else if (error.code === "auth/invalid-email") {
       msg = "Format email tidak valid.";
     }
-    
+
     if (errorMessage) {
       errorMessage.textContent = msg;
       errorMessage.style.display = "block";
@@ -92,7 +115,7 @@ registerForm.addEventListener("submit", async (e) => {
 
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerHTML = '<i class="fas fa-user-plus"></i> Daftar';
+      submitBtn.innerHTML = '<i class="fas fa-user-plus"></i><span>Daftar Sekarang</span>';
     }
   }
 });

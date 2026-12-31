@@ -3,8 +3,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebas
 import {
   getAuth,
   signInWithEmailAndPassword,
-  sendPasswordResetEmail,
-  sendEmailVerification,
   signOut,
   setPersistence,
   browserSessionPersistence,
@@ -68,6 +66,19 @@ function resetSubmitButton() {
   }
 }
 
+async function sendAuthEmailViaServer(payload) {
+  const res = await fetch("/.netlify/functions/send-auth-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || "Gagal mengirim email.");
+  }
+  return data;
+}
+
 // Tampilkan pesan sukses jika baru selesai mendaftar / verifikasi / reset password
 document.addEventListener("DOMContentLoaded", () => {
   const urlParams = new URLSearchParams(window.location.search);
@@ -85,13 +96,22 @@ document.addEventListener("DOMContentLoaded", () => {
       '<i class="fas fa-check-circle" style="margin-right: 6px;"></i> ' +
       'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda.';
     successMessage.style.display = "block";
+  } else if (regStatus === "email_failed" && errorMessage) {
+    const emailParam = urlParams.get("email");
+    errorMessage.className = "auth-alert warning";
+    errorMessage.innerHTML =
+      '<i class="fas fa-triangle-exclamation" style="margin-right: 6px;"></i> ' +
+      'Akun Anda berhasil dibuat, namun email verifikasi gagal terkirim sementara. ' +
+      'Silakan login untuk memunculkan tombol <strong>Kirim Ulang Email Verifikasi</strong>.';
+    errorMessage.style.display = "block";
+    if (emailParam && emailInput) emailInput.value = emailParam;
   } else if ((regStatus === "true" || regStatus === "verify") && successMessage) {
     const emailParam = urlParams.get("email");
     const targetNote = emailParam ? ` ke <strong>${escapeHtml(emailParam)}</strong>` : "";
     successMessage.innerHTML =
       `<i class="fas fa-envelope-circle-check" style="margin-right: 6px;"></i> ` +
       `Registrasi berhasil! Link verifikasi telah dikirim${targetNote}. ` +
-      `Silakan cek <strong>Inbox atau folder Spam</strong> dan klik link verifikasi sebelum login.`;
+      `Silakan cek <strong>Inbox</strong> (atau folder Spam jika belum muncul) dan klik link verifikasi sebelum login.`;
     successMessage.style.display = "block";
     if (emailParam && emailInput) {
       emailInput.value = emailParam;
@@ -164,7 +184,8 @@ loginForm?.addEventListener("submit", async (e) => {
           resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
           try {
             const tempCred = await signInWithEmailAndPassword(auth, email, password);
-            await sendEmailVerification(tempCred.user);
+            const idToken = await tempCred.user.getIdToken();
+            await sendAuthEmailViaServer({ type: "verifyEmail", idToken });
             await signOut(auth);
             resendBtn.innerHTML = '<i class="fas fa-check"></i> Terkirim! Cek Inbox / Spam';
           } catch (resendErr) {
@@ -269,29 +290,19 @@ forgotForm?.addEventListener("submit", async (e) => {
   }
 
   try {
-    await sendPasswordResetEmail(auth, targetEmail);
+    await sendAuthEmailViaServer({ type: "resetPassword", email: targetEmail });
     if (forgotSuccessEl) {
       forgotSuccessEl.innerHTML =
         `<i class="fas fa-check-circle" style="margin-right: 6px;"></i> ` +
         `Jika email <strong>${escapeHtml(targetEmail)}</strong> terdaftar, tautan reset kata sandi telah dikirim. ` +
-        `Silakan cek <strong>Inbox</strong> atau folder <strong>Spam</strong> Anda.`;
+        `Silakan cek <strong>Inbox</strong> (atau folder Spam jika belum muncul).`;
       forgotSuccessEl.style.display = "block";
     }
     forgotForm.reset();
   } catch (error) {
-    console.error("Reset password error:", error.code, error.message);
+    console.error("Reset password error:", error.message);
     if (forgotErrorEl) {
-      let msg = "Gagal mengirim email pemulihan. Silakan coba lagi.";
-      if (error.code === "auth/invalid-email") {
-        msg = "Format email tidak valid.";
-      } else if (error.code === "auth/user-not-found") {
-        msg = "Email ini belum terdaftar di sistem.";
-      } else if (error.code === "auth/too-many-requests") {
-        msg = "Terlalu banyak permintaan. Mohon tunggu beberapa menit.";
-      } else if (error.code === "auth/network-request-failed") {
-        msg = "Koneksi internet bermasalah. Mohon periksa jaringan Anda.";
-      }
-      forgotErrorEl.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px;"></i> ${msg}`;
+      forgotErrorEl.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px;"></i> ${escapeHtml(error.message || "Gagal mengirim email pemulihan. Silakan coba lagi.")}`;
       forgotErrorEl.style.display = "block";
     }
   } finally {
