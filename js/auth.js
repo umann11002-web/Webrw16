@@ -3,6 +3,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebas
 import {
   getAuth,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  signOut,
   setPersistence,
   browserSessionPersistence,
   browserLocalPersistence,
@@ -26,10 +29,10 @@ const firebaseConfig = {
 // Inisialisasi Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = "id";
 const db = getFirestore(app);
 
-// === FUNGSI UNTUK PROSES LOGIN ===
-
+// === ELEMEN LOGIN ===
 const loginForm = document.getElementById("login-form");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
@@ -38,27 +41,62 @@ const errorMessage = document.getElementById("error-message");
 const successMessage = document.getElementById("success-message");
 const submitBtn = document.getElementById("login-submit-btn");
 
+// === ELEMEN MODAL LUPA KATA SANDI ===
+const forgotLink = document.getElementById("forgot-password-link");
+const forgotModal = document.getElementById("forgot-modal");
+const closeForgotModalBtn = document.getElementById("close-forgot-modal");
+const forgotForm = document.getElementById("forgot-form");
+const forgotEmailInput = document.getElementById("forgot-email");
+const forgotSubmitBtn = document.getElementById("forgot-submit-btn");
+const forgotSuccessEl = document.getElementById("forgot-success");
+const forgotErrorEl = document.getElementById("forgot-error");
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function resetSubmitButton() {
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML =
+      '<i class="fas fa-arrow-right-to-bracket"></i><span>Masuk</span>';
+  }
+}
+
 // Tampilkan pesan sukses jika baru selesai mendaftar
 document.addEventListener("DOMContentLoaded", () => {
   const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("registered") === "true") {
-    if (successMessage) {
-      successMessage.innerHTML = '<i class="fas fa-check-circle" style="margin-right: 6px;"></i> Registrasi berhasil! Silakan masuk dengan akun baru Anda.';
-      successMessage.style.display = "block";
+  const regStatus = urlParams.get("registered");
+  if ((regStatus === "true" || regStatus === "verify") && successMessage) {
+    const emailParam = urlParams.get("email");
+    const targetNote = emailParam ? ` ke <strong>${escapeHtml(emailParam)}</strong>` : "";
+    successMessage.innerHTML =
+      `<i class="fas fa-envelope-circle-check" style="margin-right: 6px;"></i> ` +
+      `Registrasi berhasil! Link verifikasi telah dikirim${targetNote}. ` +
+      `Silakan cek <strong>Inbox atau folder Spam</strong> dan klik link verifikasi sebelum login.`;
+    successMessage.style.display = "block";
+    if (emailParam && emailInput) {
+      emailInput.value = emailParam;
     }
   }
 });
 
-loginForm.addEventListener("submit", async (e) => {
+// === PROSES LOGIN ===
+loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = emailInput.value.trim();
   const password = passwordInput.value;
   const rememberMe = rememberMeInput ? rememberMeInput.checked : false;
 
-  // Reset tampilan error & aktifkan tombol loading
   if (errorMessage) {
     errorMessage.style.display = "none";
-    errorMessage.textContent = "";
+    errorMessage.className = "auth-alert error";
+    errorMessage.innerHTML = "";
   }
   if (successMessage) {
     successMessage.style.display = "none";
@@ -70,11 +108,9 @@ loginForm.addEventListener("submit", async (e) => {
   }
 
   try {
-    // Tentukan tipe persistensi berdasarkan pilihan 'Ingat Saya'
     const persistenceType = rememberMe
       ? browserLocalPersistence
       : browserSessionPersistence;
-
     await setPersistence(auth, persistenceType);
 
     // 1. Lakukan proses login
@@ -85,58 +121,171 @@ loginForm.addEventListener("submit", async (e) => {
     );
     const user = userCredential.user;
 
-    // 2. Ambil data peran dari Firestore
+    // 2. Ambil data peran & status verifikasi dari Firestore
     const userDocRef = doc(db, "users", user.uid);
     const userDocSnap = await getDoc(userDocRef);
+    const userData = userDocSnap.exists() ? userDocSnap.data() : null;
 
+    // 3. Wajibkan verifikasi email untuk akun baru (yang punya flag emailVerificationRequired)
+    if (
+      userData?.emailVerificationRequired &&
+      userData?.role !== "admin" &&
+      !user.emailVerified
+    ) {
+      await signOut(auth);
+      resetSubmitButton();
+
+      if (errorMessage) {
+        errorMessage.className = "auth-alert warning";
+        errorMessage.innerHTML = `
+          <div><i class="fas fa-envelope-open-text" style="margin-right: 6px;"></i> <strong>Email belum diverifikasi.</strong> Silakan buka email Anda (cek <strong>Inbox atau folder Spam</strong>) dan klik link verifikasi terlebih dahulu.</div>
+          <button type="button" id="resend-verification-btn" class="resend-verify-btn">
+            <i class="fas fa-paper-plane"></i> Kirim Ulang Email Verifikasi
+          </button>
+        `;
+        errorMessage.style.display = "block";
+
+        const resendBtn = document.getElementById("resend-verification-btn");
+        resendBtn?.addEventListener("click", async () => {
+          resendBtn.disabled = true;
+          resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
+          try {
+            const tempCred = await signInWithEmailAndPassword(auth, email, password);
+            await sendEmailVerification(tempCred.user);
+            await signOut(auth);
+            resendBtn.innerHTML = '<i class="fas fa-check"></i> Terkirim! Cek Inbox / Spam';
+          } catch (resendErr) {
+            console.error("Gagal kirim ulang verifikasi:", resendErr);
+            await signOut(auth).catch(() => {});
+            resendBtn.disabled = false;
+            resendBtn.innerHTML =
+              resendErr.code === "auth/too-many-requests"
+                ? '<i class="fas fa-clock"></i> Tunggu sebentar lalu coba lagi'
+                : '<i class="fas fa-paper-plane"></i> Coba Kirim Ulang';
+          }
+        });
+      }
+      return;
+    }
+
+    // 4. Arahkan ke halaman tujuan sesuai role
     const urlParams = new URLSearchParams(window.location.search);
     const redirectParam = urlParams.get("redirect");
 
-    if (userDocSnap.exists()) {
-      const userData = userDocSnap.data();
-
-      // 3. Arahkan langsung ke halaman tujuan tanpa alert popup
-      if (userData.role === "admin") {
-        window.location.href = "../admin/admin.html";
-      } else {
-        if (redirectParam) {
-          window.location.href = redirectParam;
-        } else {
-          window.location.href = "../index.html";
-        }
-      }
+    if (userData?.role === "admin") {
+      window.location.href = "../admin/admin.html";
+    } else if (redirectParam) {
+      window.location.href = redirectParam;
     } else {
-      // Jika data peran belum ada, default ke beranda
-      if (redirectParam) {
-        window.location.href = redirectParam;
-      } else {
-        window.location.href = "../index.html";
-      }
+      window.location.href = "../index.html";
     }
   } catch (error) {
     console.error("Login Gagal:", error.code, error.message);
+    resetSubmitButton();
 
-    // Kembalikan tombol ke keadaan normal
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.innerHTML = 'Login';
-    }
-
-    // Tampilkan pesan error ramah langsung di halaman
     if (errorMessage) {
-      let friendlyMsg = "Email atau password yang Anda masukkan salah. Silakan periksa kembali.";
+      errorMessage.className = "auth-alert error";
+      let friendlyMsg =
+        "Email atau password yang Anda masukkan salah. Silakan periksa kembali.";
       if (error.code === "auth/invalid-email") {
-        friendlyMsg = "Format email tidak valid. Pastikan penulisan email sudah benar.";
-      } else if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
-        friendlyMsg = "Email atau password salah. Pastikan tidak ada kesalahan ketik (typo).";
+        friendlyMsg =
+          "Format email tidak valid. Pastikan penulisan email sudah benar.";
+      } else if (
+        error.code === "auth/user-not-found" ||
+        error.code === "auth/wrong-password" ||
+        error.code === "auth/invalid-credential"
+      ) {
+        friendlyMsg =
+          "Email atau password salah. Pastikan tidak ada kesalahan ketik (typo).";
       } else if (error.code === "auth/too-many-requests") {
-        friendlyMsg = "Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat lagi sebelum mencoba kembali.";
+        friendlyMsg =
+          "Terlalu banyak percobaan gagal. Silakan tunggu beberapa saat lagi sebelum mencoba kembali.";
       } else if (error.code === "auth/network-request-failed") {
-        friendlyMsg = "Koneksi internet bermasalah. Mohon periksa jaringan Anda.";
+        friendlyMsg =
+          "Koneksi internet bermasalah. Mohon periksa jaringan Anda.";
       }
 
       errorMessage.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px;"></i> ${friendlyMsg}`;
       errorMessage.style.display = "block";
+    }
+  }
+});
+
+// === LOGIKA MODAL LUPA KATA SANDI ===
+function openForgotModal() {
+  if (!forgotModal) return;
+  if (forgotSuccessEl) forgotSuccessEl.style.display = "none";
+  if (forgotErrorEl) forgotErrorEl.style.display = "none";
+  if (forgotEmailInput && emailInput?.value.trim()) {
+    forgotEmailInput.value = emailInput.value.trim();
+  }
+  forgotModal.style.display = "flex";
+  forgotModal.setAttribute("aria-hidden", "false");
+  forgotEmailInput?.focus();
+}
+
+function closeForgotModal() {
+  if (!forgotModal) return;
+  forgotModal.style.display = "none";
+  forgotModal.setAttribute("aria-hidden", "true");
+}
+
+forgotLink?.addEventListener("click", (e) => {
+  e.preventDefault();
+  openForgotModal();
+});
+
+closeForgotModalBtn?.addEventListener("click", closeForgotModal);
+
+forgotModal?.addEventListener("click", (e) => {
+  if (e.target === forgotModal) closeForgotModal();
+});
+
+forgotForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const targetEmail = forgotEmailInput?.value.trim();
+  if (!targetEmail) return;
+
+  if (forgotSuccessEl) forgotSuccessEl.style.display = "none";
+  if (forgotErrorEl) forgotErrorEl.style.display = "none";
+
+  if (forgotSubmitBtn) {
+    forgotSubmitBtn.disabled = true;
+    forgotSubmitBtn.innerHTML =
+      '<i class="fas fa-spinner fa-spin"></i><span>Mengirim...</span>';
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, targetEmail);
+    if (forgotSuccessEl) {
+      forgotSuccessEl.innerHTML =
+        `<i class="fas fa-check-circle" style="margin-right: 6px;"></i> ` +
+        `Jika email <strong>${escapeHtml(targetEmail)}</strong> terdaftar, tautan reset kata sandi telah dikirim. ` +
+        `Silakan cek <strong>Inbox</strong> atau folder <strong>Spam</strong> Anda.`;
+      forgotSuccessEl.style.display = "block";
+    }
+    forgotForm.reset();
+  } catch (error) {
+    console.error("Reset password error:", error.code, error.message);
+    if (forgotErrorEl) {
+      let msg = "Gagal mengirim email pemulihan. Silakan coba lagi.";
+      if (error.code === "auth/invalid-email") {
+        msg = "Format email tidak valid.";
+      } else if (error.code === "auth/user-not-found") {
+        msg = "Email ini belum terdaftar di sistem.";
+      } else if (error.code === "auth/too-many-requests") {
+        msg = "Terlalu banyak permintaan. Mohon tunggu beberapa menit.";
+      } else if (error.code === "auth/network-request-failed") {
+        msg = "Koneksi internet bermasalah. Mohon periksa jaringan Anda.";
+      }
+      forgotErrorEl.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px;"></i> ${msg}`;
+      forgotErrorEl.style.display = "block";
+    }
+  } finally {
+    if (forgotSubmitBtn) {
+      forgotSubmitBtn.disabled = false;
+      forgotSubmitBtn.innerHTML =
+        '<i class="fas fa-paper-plane"></i><span>Kirim Link Pemulihan</span>';
     }
   }
 });

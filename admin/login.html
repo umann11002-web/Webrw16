@@ -118,6 +118,48 @@
       </div>
     </div>
 
+    <!-- Modal Lupa Kata Sandi -->
+    <div class="auth-modal-overlay" id="forgot-modal" aria-hidden="true">
+      <div class="auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="forgot-modal-title">
+        <div class="auth-modal-header">
+          <h3 id="forgot-modal-title"><i class="fas fa-key"></i> Reset Kata Sandi</h3>
+          <button type="button" class="auth-modal-close" id="close-forgot-modal" aria-label="Tutup">&times;</button>
+        </div>
+        <p class="auth-modal-desc">
+          Masukkan email akun Anda. Kami akan mengirimkan tautan pemulihan untuk membuat kata sandi baru.
+        </p>
+
+        <div id="forgot-success" class="auth-alert success" style="display: none;"></div>
+        <div id="forgot-error" class="auth-alert error" style="display: none;"></div>
+
+        <form id="forgot-form" class="auth-form">
+          <div class="form-group">
+            <label for="forgot-email">Email Terdaftar</label>
+            <div class="input-icon-wrapper">
+              <i class="fas fa-envelope input-icon"></i>
+              <input
+                type="email"
+                id="forgot-email"
+                placeholder="nama@email.com"
+                required
+                autocomplete="email"
+              />
+            </div>
+          </div>
+
+          <button type="submit" id="forgot-submit-btn" class="auth-submit-btn">
+            <i class="fas fa-paper-plane"></i>
+            <span>Kirim Link Pemulihan</span>
+          </button>
+        </form>
+
+        <div class="auth-spam-hint">
+          <i class="fas fa-circle-info"></i>
+          Belum menerima email? Tunggu 1–2 menit lalu cek folder <strong>Spam / Promosi</strong>. Jika lupa email akun, silakan hubungi pengurus sekretariat RW 16 via WhatsApp.
+        </div>
+      </div>
+    </div>
+
     <script src="../js/auth.js" type="module"></script>
     <script>
       // Toggle visibilitas password
@@ -132,15 +174,6 @@
             icon.classList.toggle("fa-eye", !isPassword);
             icon.classList.toggle("fa-eye-slash", isPassword);
           }
-        });
-      }
-
-      // Dialog panduan lupa kata sandi
-      const forgotLink = document.getElementById("forgot-password-link");
-      if (forgotLink) {
-        forgotLink.addEventListener("click", (e) => {
-          e.preventDefault();
-          alert("Untuk reset kata sandi, silakan hubungi pengurus sekretariat RW 16 melalui kontak WhatsApp yang tertera di website.");
         });
       }
     </script>

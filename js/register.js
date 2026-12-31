@@ -3,6 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebas
 import {
   getAuth,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
 import {
@@ -24,6 +25,7 @@ const firebaseConfig = {
 // Inisialisasi Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+auth.languageCode = "id";
 const db = getFirestore(app);
 
 // === FUNGSI UNTUK PROSES REGISTRASI ===
@@ -59,15 +61,19 @@ registerForm.addEventListener("submit", async (e) => {
     const user = userCredential.user;
     console.log("Registrasi Auth berhasil:", user);
 
-    // 2. BUAT DOKUMEN BARU DI KOLEKSI 'users' UNTUK MENYIMPAN PERAN
+    // 2. BUAT DOKUMEN BARU DI KOLEKSI 'users' UNTUK MENYIMPAN PERAN & WAJIB VERIFIKASI
     await setDoc(doc(db, "users", user.uid), {
       email: user.email,
       role: "warga", // Tetapkan peran default sebagai 'warga'
+      emailVerificationRequired: true,
     });
 
-    console.log("Dokumen user dengan peran berhasil dibuat di Firestore.");
+    // 3. KIRIM LINK VERIFIKASI EMAIL AGAR TIDAK BISA DAFTAR PAKAI EMAIL BODONG
+    await sendEmailVerification(user);
+
+    console.log("Dokumen user dibuat & email verifikasi terkirim.");
     await signOut(auth);
-    window.location.href = "../admin/login.html?registered=true";
+    window.location.href = `../admin/login.html?registered=verify&email=${encodeURIComponent(user.email)}`;
   } catch (error) {
     console.error("Registrasi Gagal:", error.message);
     let msg = "Terjadi kesalahan. Silakan coba lagi.";
