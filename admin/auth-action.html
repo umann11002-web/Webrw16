@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verifikasi &amp; Pemulihan Akun - RW 16 Cibabat</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../css/pages/auth.css?v=4" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+  </head>
+  <body class="auth-page action-page-body">
+    <div class="action-page-wrapper">
+      <div class="action-brand-top">
+        <img src="../images/Logoerwe.png" alt="Logo RW 16 Cibabat" />
+        <div>
+          <strong>RW 16 Cibabat</strong>
+          <span>Kelurahan Cibabat, Kota Cimahi</span>
+        </div>
+      </div>
+
+      <div class="auth-card action-card">
+        <!-- State: Loading -->
+        <div id="state-loading" class="action-state">
+          <div class="action-icon-circle icon-loading">
+            <i class="fas fa-spinner fa-spin"></i>
+          </div>
+          <h2>Memproses Tautan...</h2>
+          <p>Mohon tunggu sebentar, sistem sedang memverifikasi tautan Anda.</p>
+        </div>
+
+        <!-- State: Verifikasi Email Berhasil -->
+        <div id="state-verify-success" class="action-state" style="display: none;">
+          <div class="action-icon-circle icon-success">
+            <i class="fas fa-check"></i>
+          </div>
+          <h2>Email Berhasil Diverifikasi!</h2>
+          <p id="verify-success-desc">
+            Akun Anda sudah aktif dan siap digunakan untuk mengajukan layanan administrasi RW 16 Cibabat.
+          </p>
+          <a href="login.html?verified=true" id="verify-continue-btn" class="auth-submit-btn action-link-btn">
+            <i class="fas fa-arrow-right-to-bracket"></i>
+            <span>Lanjut Masuk ke Akun</span>
+          </a>
+        </div>
+
+        <!-- State: Form Reset Kata Sandi -->
+        <div id="state-reset-form" class="action-state" style="display: none; text-align: left;">
+          <div class="action-header-center">
+            <div class="action-icon-circle icon-primary">
+              <i class="fas fa-key"></i>
+            </div>
+            <h2>Buat Kata Sandi Baru</h2>
+            <p id="reset-email-label">Masukkan kata sandi baru untuk akun Anda.</p>
+          </div>
+
+          <div id="reset-error" class="auth-alert error" style="display: none;"></div>
+
+          <form id="reset-password-form" class="auth-form">
+            <div class="form-group">
+              <label for="new-password">Kata Sandi Baru</label>
+              <div class="input-icon-wrapper">
+                <i class="fas fa-lock input-icon"></i>
+                <input
+                  type="password"
+                  id="new-password"
+                  placeholder="Minimal 6 karakter"
+                  minlength="6"
+                  required
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle-btn"
+                  id="toggle-new-password"
+                  aria-label="Tampilkan kata sandi"
+                >
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="confirm-password">Ulangi Kata Sandi Baru</label>
+              <div class="input-icon-wrapper">
+                <i class="fas fa-lock input-icon"></i>
+                <input
+                  type="password"
+                  id="confirm-password"
+                  placeholder="Ketik ulang kata sandi baru"
+                  minlength="6"
+                  required
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+
+            <button type="submit" id="reset-submit-btn" class="auth-submit-btn">
+              <i class="fas fa-save"></i>
+              <span>Simpan Kata Sandi Baru</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- State: Reset Kata Sandi Berhasil -->
+        <div id="state-reset-success" class="action-state" style="display: none;">
+          <div class="action-icon-circle icon-success">
+            <i class="fas fa-check-double"></i>
+          </div>
+          <h2>Kata Sandi Diperbarui!</h2>
+          <p>
+            Kata sandi akun Anda telah berhasil diubah. Silakan masuk menggunakan kata sandi baru Anda.
+          </p>
+          <a href="login.html?reset=success" class="auth-submit-btn action-link-btn">
+            <i class="fas fa-arrow-right-to-bracket"></i>
+            <span>Masuk Sekarang</span>
+          </a>
+        </div>
+
+        <!-- State: Error / Tautan Kadaluarsa -->
+        <div id="state-error" class="action-state" style="display: none;">
+          <div class="action-icon-circle icon-error">
+            <i class="fas fa-triangle-exclamation"></i>
+          </div>
+          <h2 id="error-title">Tautan Tidak Valid</h2>
+          <p id="error-desc">
+            Tautan verifikasi atau pemulihan ini sudah kedaluwarsa, pernah digunakan, atau tidak lengkap.
+          </p>
+          <a href="login.html" class="auth-submit-btn action-link-btn">
+            <i class="fas fa-arrow-left"></i>
+            <span>Kembali ke Halaman Login</span>
+          </a>
+        </div>
+      </div>
+
+      <p class="action-footer-note">
+        &copy; 2027 Portal Resmi Warga RW 16 Cibabat, Kota Cimahi
+      </p>
+    </div>
+
+    <script src="../js/auth-action.js?v=1" type="module"></script>
+  </body>
+</html>

@@ -608,3 +608,119 @@
     font-size: 1.5rem;
   }
 }
+
+/* ========================================================= */
+/* --- 4. HALAMAN CUSTOM ACTION (VERIFIKASI & RESET PW) --- */
+/* ========================================================= */
+.action-page-body {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  box-sizing: border-box;
+}
+
+.action-page-wrapper {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.action-brand-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #ffffff;
+}
+
+.action-brand-top img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.action-brand-top strong {
+  display: block;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.action-brand-top span {
+  display: block;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.action-card {
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.action-state h2 {
+  font-size: 1.45rem;
+  color: #0f172a;
+  margin: 0 0 0.5rem 0;
+  border-left: none;
+  padding-left: 0;
+}
+
+.action-state p {
+  font-size: 0.92rem;
+  color: #64748b;
+  line-height: 1.55;
+  margin: 0 0 1.4rem 0;
+}
+
+.action-header-center {
+  text-align: center;
+}
+
+.action-icon-circle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  margin-bottom: 1.1rem;
+}
+
+.action-icon-circle.icon-loading {
+  background: #eff6ff;
+  color: #0284c7;
+}
+
+.action-icon-circle.icon-success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.action-icon-circle.icon-primary {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.action-icon-circle.icon-error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.action-link-btn {
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.action-footer-note {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  text-align: center;
+  margin: 0;
+}

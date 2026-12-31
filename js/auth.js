@@ -68,11 +68,24 @@ function resetSubmitButton() {
   }
 }
 
-// Tampilkan pesan sukses jika baru selesai mendaftar
+// Tampilkan pesan sukses jika baru selesai mendaftar / verifikasi / reset password
 document.addEventListener("DOMContentLoaded", () => {
   const urlParams = new URLSearchParams(window.location.search);
   const regStatus = urlParams.get("registered");
-  if ((regStatus === "true" || regStatus === "verify") && successMessage) {
+  const verifiedStatus = urlParams.get("verified");
+  const resetStatus = urlParams.get("reset");
+
+  if (verifiedStatus === "true" && successMessage) {
+    successMessage.innerHTML =
+      '<i class="fas fa-check-circle" style="margin-right: 6px;"></i> ' +
+      'Email Anda berhasil diverifikasi! Silakan masuk dengan akun Anda.';
+    successMessage.style.display = "block";
+  } else if (resetStatus === "success" && successMessage) {
+    successMessage.innerHTML =
+      '<i class="fas fa-check-circle" style="margin-right: 6px;"></i> ' +
+      'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru Anda.';
+    successMessage.style.display = "block";
+  } else if ((regStatus === "true" || regStatus === "verify") && successMessage) {
     const emailParam = urlParams.get("email");
     const targetNote = emailParam ? ` ke <strong>${escapeHtml(emailParam)}</strong>` : "";
     successMessage.innerHTML =
