@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kelola Admin &amp; Akun User - RW 16</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header class="admin-nav">
+      <div class="nav-title">
+        <i class="fas fa-shield-halved"></i>
+        <strong>RW 16 Admin Panel</strong>
+      </div>
+      <button class="hamburger-btn" id="admin-hamburger-btn" aria-label="Menu Navigasi">
+        <i class="fas fa-bars"></i>
+      </button>
+      <div class="nav-links" id="admin-nav-links">
+        <a href="admin.html" class="nav-link-item">
+          <i class="fas fa-tachometer-alt"></i> Dashboard
+        </a>
+        <div class="dropdown">
+          <a href="#" class="dropdown-toggle nav-link-item active">
+            <i class="fas fa-database"></i> Kelola Data
+            <i class="fas fa-chevron-down"></i>
+          </a>
+          <div class="dropdown-menu">
+            <a href="manage-layanan.html">Layanan</a>
+            <a href="manage-galeri.html">Galeri</a>
+            <a href="manage-penduduk.html">Statistik</a>
+            <a href="manage-berita.html">Berita</a>
+            <a href="manage-struktur.html">Struktur Organisasi</a>
+            <a href="manage-hero.html">Hero Carousel</a>
+            <a href="manage-users.html" class="active">Kelola Admin &amp; User</a>
+          </div>
+        </div>
+        <a href="#" id="admin-logout-btn" class="logout-btn">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      </div>
+    </header>
+
+    <main class="manage-main">
+      <!-- Header -->
+      <div class="manage-header-block">
+        <a href="admin.html" class="back-link">
+          <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+        </a>
+        <div class="header-title-wrap">
+          <div class="header-icon-badge">
+            <i class="fas fa-user-shield"></i>
+          </div>
+          <div>
+            <h1>Kelola Admin &amp; Akun User</h1>
+            <p class="manage-subtitle">
+              Pilih beberapa akun yang sudah terdaftar/login untuk dijadikan Admin atau dikembalikan menjadi Warga.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="admin-summary-cards user-summary-cards">
+        <div class="summary-stat-card card-total">
+          <div class="summary-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="summary-info">
+            <span class="summary-count" id="count-users-total">0</span>
+            <span class="summary-label">Total Akun Terdaftar</span>
+          </div>
+        </div>
+        <div class="summary-stat-card card-disetujui">
+          <div class="summary-icon">
+            <i class="fas fa-user-shield"></i>
+          </div>
+          <div class="summary-info">
+            <span class="summary-count" id="count-users-admin">0</span>
+            <span class="summary-label">Admin Aktif</span>
+          </div>
+        </div>
+        <div class="summary-stat-card card-selesai">
+          <div class="summary-icon">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="summary-info">
+            <span class="summary-count" id="count-users-warga">0</span>
+            <span class="summary-label">Akun Warga</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="users-status-toast" class="admin-status-toast" style="display: none; margin-bottom: 1.25rem;"></div>
+
+      <!-- Table Card -->
+      <div class="admin-table-card">
+        <div class="table-card-header users-toolbar">
+          <h2><i class="fas fa-users-cog"></i> Daftar Akun Pengguna</h2>
+          <div class="users-filter-controls">
+            <div class="user-search-box">
+              <i class="fas fa-search"></i>
+              <input
+                type="text"
+                id="search-user-input"
+                placeholder="Cari email, nama, atau NIK..."
+                aria-label="Cari pengguna"
+              />
+            </div>
+            <select id="filter-role-select" aria-label="Filter role">
+              <option value="semua">Semua Role</option>
+              <option value="admin">Hanya Admin</option>
+              <option value="warga">Hanya Warga</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Bulk Action Bar (muncul saat ada user dicentang) -->
+        <div class="bulk-action-bar" id="bulk-action-bar" style="display: none;">
+          <div class="bulk-selection-info">
+            <i class="fas fa-check-square"></i>
+            <span><strong id="selected-count">0</strong> akun dipilih</span>
+          </div>
+          <div class="bulk-action-buttons">
+            <button type="button" class="action-btn btn-make-admin" id="bulk-make-admin-btn">
+              <i class="fas fa-user-shield"></i> Jadikan Admin
+            </button>
+            <button type="button" class="action-btn btn-make-warga" id="bulk-make-warga-btn">
+              <i class="fas fa-user"></i> Jadikan Warga
+            </button>
+            <button type="button" class="action-btn btn-clear-select" id="bulk-clear-btn">
+              <i class="fas fa-times"></i> Batal Pilih
+            </button>
+          </div>
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-checkbox">
+                  <input
+                    type="checkbox"
+                    id="select-all-users"
+                    title="Pilih semua akun di daftar"
+                    aria-label="Pilih semua akun"
+                  />
+                </th>
+                <th>Pengguna</th>
+                <th>NIK / No. HP</th>
+                <th>Role Saat Ini</th>
+                <th>Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body">
+              <tr>
+                <td colspan="5" style="text-align: center; color: #94a3b8; padding: 2rem;">
+                  <i class="fas fa-spinner fa-spin"></i> Memuat daftar akun...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <script src="../js/admin-nav.js" type="module"></script>
+    <script src="../js/manage-users.js" type="module"></script>
+  </body>
+</html>
