@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Masuk - Pelayanan Warga RW 16</title>
     <link rel="stylesheet" href="../style.css" />
-    <link rel="stylesheet" href="../css/pages/auth.css?v=2" />
+    <link rel="stylesheet" href="../css/pages/auth.css?v=3" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
@@ -119,13 +119,13 @@
     </div>
 
     <!-- Modal Lupa Kata Sandi -->
-    <div class="auth-modal-overlay" id="forgot-modal" aria-hidden="true">
-      <div class="auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="forgot-modal-title">
-        <div class="auth-modal-header">
+    <div class="forgot-modal-overlay" id="forgot-modal" aria-hidden="true">
+      <div class="forgot-modal-card" role="dialog" aria-modal="true" aria-labelledby="forgot-modal-title">
+        <div class="forgot-modal-header">
           <h3 id="forgot-modal-title"><i class="fas fa-key"></i> Reset Kata Sandi</h3>
-          <button type="button" class="auth-modal-close" id="close-forgot-modal" aria-label="Tutup">&times;</button>
+          <button type="button" class="forgot-modal-close" id="close-forgot-modal" aria-label="Tutup">&times;</button>
         </div>
-        <p class="auth-modal-desc">
+        <p class="forgot-modal-desc">
           Masukkan email akun Anda. Kami akan mengirimkan tautan pemulihan untuk membuat kata sandi baru.
         </p>
 
@@ -160,7 +160,7 @@
       </div>
     </div>
 
-    <script src="../js/auth.js?v=2" type="module"></script>
+    <script src="../js/auth.js?v=3" type="module"></script>
     <script>
       // Toggle visibilitas password
       const toggleBtn = document.getElementById("toggle-password");
