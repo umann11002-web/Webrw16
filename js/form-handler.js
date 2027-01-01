@@ -8,6 +8,7 @@ import {
   getFirestore,
   doc,
   getDoc,
+  setDoc,
   collection,
   addDoc,
   serverTimestamp,
@@ -35,31 +36,134 @@ const suratForm = document.getElementById("surat-form");
 const statusMessage = document.getElementById("status-message");
 const submitButton = document.getElementById("submit-btn");
 
-let currentUser = null;
-let layananId = null;
+const modeCardSelf = document.getElementById("mode-card-self");
+const modeCardFamily = document.getElementById("mode-card-family");
+const modeInfoBanner = document.getElementById("mode-info-banner");
+const hubunganGroup = document.getElementById("hubungan-group");
+const hubunganSelect = document.getElementById("hubungan-pemohon");
+const fileInput = document.getElementById("file-persyaratan");
+const fileLabelBadge = document.getElementById("file-label-badge");
+const fileHelperText = document.getElementById("file-helper-text");
+const nikInput = document.getElementById("nik");
+
 const uploadPreset = "yd99selh";
-const cloudName = "do1ba7gkn";
 
-// Fungsi untuk upload file ke Cloudinary (sama seperti sebelumnya)
-const uploadFileToCloudinary = async (file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("upload_preset", "yd99selh");
-  const cloudName = "do1ba7gkn";
-  const uploadUrl = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
-  const response = await fetch(uploadUrl, { method: "POST", body: formData });
-  const data = await response.json();
-  if (data.error) throw new Error(data.error.message);
-  return data.secure_url;
-};
+let currentUser = null;
+let currentProfile = {};
+let layananId = null;
+let currentMode = "self"; // "self" | "family"
 
-// Fungsi untuk mendapatkan ID layanan dari URL
+// Mapping id input HTML -> key field di Firestore users/{uid}
+const BIODATA_FIELDS = [
+  { id: "nama-lengkap", key: "namaLengkap", type: "input" },
+  { id: "nik", key: "nik", type: "input" },
+  { id: "jenis-kelamin", key: "jenisKelamin", type: "select" },
+  { id: "tempat-lahir", key: "tempatLahir", type: "input" },
+  { id: "tanggal-lahir", key: "tanggalLahir", type: "input" },
+  { id: "agama", key: "agama", type: "select" },
+  { id: "pekerjaan", key: "pekerjaan", type: "input" },
+  { id: "status-perkawinan", key: "statusPerkawinan", type: "select" },
+  { id: "kewarganegaraan", key: "kewarganegaraan", type: "select" },
+  { id: "alamat", key: "alamat", type: "input" },
+  { id: "rt", key: "rt", type: "select" },
+];
+
+// Filter input NIK hanya angka maks 16 digit
+nikInput?.addEventListener("input", () => {
+  nikInput.value = nikInput.value.replace(/\D/g, "").slice(0, 16);
+});
+
 function getLayananIdFromUrl() {
   const params = new URLSearchParams(window.location.search);
   return params.get("id");
 }
 
-// Fungsi untuk memuat detail layanan dari Firestore dan membangun form
+function applyApplicantMode(mode) {
+  currentMode = mode;
+  const isFamily = mode === "family";
+
+  modeCardSelf?.classList.toggle("active", !isFamily);
+  modeCardFamily?.classList.toggle("active", isFamily);
+
+  if (hubunganGroup) {
+    hubunganGroup.style.display = isFamily ? "block" : "none";
+  }
+  if (hubunganSelect) {
+    hubunganSelect.required = isFamily;
+    if (!isFamily) hubunganSelect.value = "";
+  }
+
+  // Aturan upload berkas: opsional untuk diri sendiri, WAJIB untuk keluarga/warga lain
+  if (fileInput) {
+    fileInput.required = isFamily;
+  }
+  if (fileLabelBadge) {
+    if (isFamily) {
+      fileLabelBadge.textContent = "(WAJIB — Foto KTP/KK milik pemohon)";
+      fileLabelBadge.style.color = "#dc2626";
+      fileLabelBadge.style.fontWeight = "600";
+    } else {
+      fileLabelBadge.textContent = "(Opsional — PDF/JPG, jadikan 1 file)";
+      fileLabelBadge.style.color = "#64748b";
+      fileLabelBadge.style.fontWeight = "400";
+    }
+  }
+  if (fileHelperText) {
+    fileHelperText.textContent = isFamily
+      ? "Wajib melampirkan foto KTP/KK milik pemohon yang bersangkutan (misal KTP nenek/orang tua) agar dapat dicocokkan oleh pengurus RW."
+      : "Lampirkan foto KTP/KK sebagai bukti identitas. Jika belum ada, bisa dikirim nanti via WhatsApp ke pengurus RW.";
+  }
+
+  if (modeInfoBanner) {
+    if (isFamily) {
+      modeInfoBanner.className = "profile-sync-banner family-mode";
+      modeInfoBanner.innerHTML =
+        '<i class="fas fa-users"></i> Mode <strong>Keluarga / Warga Lain</strong>: isi seluruh biodata sesuai KTP pemohon yang bersangkutan &amp; wajib unggah foto KTP/KK-nya. Pengajuan akan tercatat atas nama akun Anda sebagai pengaju.';
+    } else {
+      modeInfoBanner.className = "profile-sync-banner";
+      modeInfoBanner.innerHTML =
+        '<i class="fas fa-id-badge"></i> Data yang sudah tersedia di Profil otomatis ditempel &amp; dikunci. Ingin ubah biodata? <a href="admin/profil-edit.html">Edit Profil</a>.';
+    }
+  }
+
+  // Isi & kunci atau kosongkan & buka kolom biodata
+  BIODATA_FIELDS.forEach(({ id, key, type }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    if (isFamily) {
+      el.value = "";
+      el.readOnly = false;
+      el.disabled = false;
+      el.classList.remove("field-locked");
+    } else {
+      const profileVal = (currentProfile[key] || "").toString().trim();
+      if (profileVal) {
+        el.value = profileVal;
+        if (type === "select") {
+          el.disabled = true;
+        } else {
+          el.readOnly = true;
+        }
+        el.classList.add("field-locked");
+      } else {
+        el.value = "";
+        el.readOnly = false;
+        el.disabled = false;
+        el.classList.remove("field-locked");
+      }
+    }
+  });
+}
+
+// Event listener pilihan mode radio
+document.querySelectorAll('input[name="applicant-mode"]').forEach((radio) => {
+  radio.addEventListener("change", (e) => {
+    applyApplicantMode(e.target.value);
+  });
+});
+
+// Fungsi memuat detail layanan & profil warga
 async function loadFormDetails() {
   layananId = getLayananIdFromUrl();
   if (!layananId) {
@@ -69,11 +173,17 @@ async function loadFormDetails() {
   }
 
   try {
-    const docRef = doc(db, "layanan", layananId);
-    const docSnap = await getDoc(docRef);
+    const [layananSnap, userSnap] = await Promise.all([
+      getDoc(doc(db, "layanan", layananId)),
+      getDoc(doc(db, "users", currentUser.uid)),
+    ]);
 
-    if (docSnap.exists()) {
-      const layanan = docSnap.data();
+    if (userSnap.exists()) {
+      currentProfile = userSnap.data() || {};
+    }
+
+    if (layananSnap.exists()) {
+      const layanan = layananSnap.data();
 
       formTitle.textContent = `Form Pengajuan: ${layanan.namaLayanan}`;
 
@@ -84,6 +194,9 @@ async function loadFormDetails() {
       });
       persyaratanHTML += "</ul>";
       persyaratanInfo.innerHTML = persyaratanHTML;
+
+      // Terapkan mode default "Diri Sendiri" (auto-fill dari profil)
+      applyApplicantMode("self");
 
       loadingIndicator.style.display = "none";
       mainContent.style.display = "block";
@@ -99,9 +212,7 @@ async function loadFormDetails() {
 
 // Satpam digital (ROUTE GUARD)
 onAuthStateChanged(auth, async (user) => {
-  const loadingIndicator = document.getElementById("loading-indicator");
   const authNoticeSection = document.getElementById("auth-notice-section");
-  const mainContent = document.getElementById("main-content");
   const authNoticeLoginBtn = document.getElementById("auth-notice-login-btn");
 
   if (user) {
@@ -132,43 +243,77 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
-// ### LOGIKA PENGIRIMAN FORM (VERSI FINAL) ###
+// Helper baca value (termasuk select yang disabled saat auto-fill)
+function getFieldValue(id, profileKey) {
+  const el = document.getElementById(id);
+  if (currentMode === "self" && el?.disabled && currentProfile[profileKey]) {
+    return String(currentProfile[profileKey]).trim();
+  }
+  return (el?.value || "").trim();
+}
+
+// ### LOGIKA PENGIRIMAN FORM ###
 suratForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser || !layananId) return;
 
-  const file = document.getElementById("file-persyaratan").files[0];
-  const keperluan = document.getElementById("keperluan").value;
-  const namaLengkap = document.getElementById("nama-lengkap").value.trim();
-  const nik = document.getElementById("nik").value.trim();
-  const jenisKelamin = document.getElementById("jenis-kelamin").value;
-  const tempatLahir = document.getElementById("tempat-lahir").value.trim();
-  const tanggalLahir = document.getElementById("tanggal-lahir").value;
-  const agama = document.getElementById("agama").value;
-  const pekerjaan = document.getElementById("pekerjaan").value.trim();
-  const statusPerkawinan = document.getElementById("status-perkawinan").value;
-  const kewarganegaraan = document.getElementById("kewarganegaraan").value;
-  const alamat = document.getElementById("alamat").value.trim();
-  const rt = document.getElementById("rt").value;
+  const isFamily = currentMode === "family";
+  const file = fileInput?.files[0];
+  const keperluan = document.getElementById("keperluan").value.trim();
+  const hubunganPemohon = isFamily ? (hubunganSelect?.value || "") : null;
+
+  const namaLengkap = getFieldValue("nama-lengkap", "namaLengkap");
+  const nik = getFieldValue("nik", "nik").replace(/\D/g, "");
+  const jenisKelamin = getFieldValue("jenis-kelamin", "jenisKelamin");
+  const tempatLahir = getFieldValue("tempat-lahir", "tempatLahir");
+  const tanggalLahir = getFieldValue("tanggal-lahir", "tanggalLahir");
+  const agama = getFieldValue("agama", "agama");
+  const pekerjaan = getFieldValue("pekerjaan", "pekerjaan");
+  const statusPerkawinan = getFieldValue("status-perkawinan", "statusPerkawinan");
+  const kewarganegaraan = getFieldValue("kewarganegaraan", "kewarganegaraan");
+  const alamat = getFieldValue("alamat", "alamat");
+  const rt = getFieldValue("rt", "rt");
+
+  // Validasi NIK wajib tepat 16 digit angka
+  if (!/^\d{16}$/.test(nik)) {
+    statusMessage.textContent = "NIK harus terdiri dari tepat 16 digit angka.";
+    statusMessage.style.color = "#dc2626";
+    nikInput?.focus();
+    return;
+  }
+
+  // Validasi mode keluarga / warga lain
+  if (isFamily) {
+    if (!hubunganPemohon) {
+      statusMessage.textContent = "Pilih hubungan Anda dengan pemohon terlebih dahulu.";
+      statusMessage.style.color = "#dc2626";
+      hubunganSelect?.focus();
+      return;
+    }
+    if (!file) {
+      statusMessage.textContent = "Mode Keluarga/Warga Lain wajib mengunggah foto KTP/KK milik pemohon yang bersangkutan.";
+      statusMessage.style.color = "#dc2626";
+      fileInput?.focus();
+      return;
+    }
+  }
 
   submitButton.disabled = true;
   submitButton.textContent = "Menyimpan data...";
+  statusMessage.textContent = "";
 
   try {
     let fileUrl = null;
     let filePublicId = null;
 
-    // Upload file ke Cloudinary HANYA jika ada file yang dipilih
     if (file) {
       submitButton.textContent = "Menyiapkan upload...";
-      // 1. MINTA "PAKET UPLOAD" DARI NETLIFY FUNCTION
       const sigResponse = await fetch("/.netlify/functions/create-signature", {
         method: "POST",
       });
       const uploadData = await sigResponse.json();
       if (uploadData.error) throw new Error(uploadData.error);
 
-      // 2. UPLOAD KE CLOUDINARY
       const formData = new FormData();
       formData.append("file", file);
       formData.append("api_key", uploadData.api_key);
@@ -186,34 +331,65 @@ suratForm.addEventListener("submit", async (e) => {
       const finalData = await uploadResponse.json();
       if (finalData.error) throw new Error(finalData.error.message);
       fileUrl = finalData.secure_url;
-      filePublicId = finalData.public_id; // simpan untuk keperluan delete
-    }    // 4. SIMPAN KE FIRESTORE
+      filePublicId = finalData.public_id;
+    }
+
     submitButton.textContent = "Menyimpan data...";
     const dataPengajuan = {
       userId: currentUser.uid,
       userEmail: currentUser.email,
-      layananId: layananId,
+      layananId,
       jenisSurat: document
         .getElementById("form-title")
         .textContent.replace("Form Pengajuan: ", ""),
-      keperluan: keperluan,
-      namaLengkap: namaLengkap,
-      nik: nik,
-      jenisKelamin: jenisKelamin,
-      tempatLahir: tempatLahir,
-      tanggalLahir: tanggalLahir,
-      agama: agama,
-      pekerjaan: pekerjaan,
-      statusPerkawinan: statusPerkawinan,
-      kewarganegaraan: kewarganegaraan,
-      alamat: alamat,
-      rt: rt,
+      atasNamaSendiri: !isFamily,
+      hubunganPemohon,
+      keperluan,
+      namaLengkap,
+      nik,
+      jenisKelamin,
+      tempatLahir,
+      tanggalLahir,
+      agama,
+      pekerjaan,
+      statusPerkawinan,
+      kewarganegaraan,
+      alamat,
+      rt,
       status: "Menunggu Persetujuan",
       tanggalPengajuan: serverTimestamp(),
-      fileUrl: fileUrl,
+      fileUrl,
       filePublicId: filePublicId || null,
     };
     await addDoc(collection(db, "pengajuanSurat"), dataPengajuan);
+
+    // Jika mode Diri Sendiri, simpan kolom profil yang tadinya masih kosong agar lain kali otomatis terisi
+    if (!isFamily) {
+      const missingProfileData = {};
+      const mapCheck = {
+        namaLengkap,
+        nik,
+        jenisKelamin,
+        tempatLahir,
+        tanggalLahir,
+        agama,
+        pekerjaan,
+        statusPerkawinan,
+        kewarganegaraan,
+        alamat,
+        rt,
+      };
+      Object.entries(mapCheck).forEach(([k, v]) => {
+        if (!currentProfile[k] && v) {
+          missingProfileData[k] = v;
+        }
+      });
+      if (Object.keys(missingProfileData).length > 0) {
+        await setDoc(doc(db, "users", currentUser.uid), missingProfileData, {
+          merge: true,
+        }).catch((err) => console.warn("Gagal sinkron profil:", err));
+      }
+    }
 
     statusMessage.textContent =
       "Pengajuan berhasil! Anda akan diarahkan kembali...";

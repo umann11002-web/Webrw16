@@ -153,6 +153,14 @@ async function handleResetPassword() {
         return;
       }
 
+      if (!/[A-Z]/.test(newPassword)) {
+        if (errorEl) {
+          errorEl.textContent = "Kata sandi harus mengandung minimal 1 huruf besar (A-Z).";
+          errorEl.style.display = "block";
+        }
+        return;
+      }
+
       if (newPassword !== confirmPassword) {
         if (errorEl) {
           errorEl.textContent = "Konfirmasi kata sandi tidak sama. Silakan periksa kembali.";

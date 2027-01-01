@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Daftar Akun Warga - RW 16</title>
     <link rel="stylesheet" href="../style.css" />
-    <link rel="stylesheet" href="../css/pages/auth.css" />
+    <link rel="stylesheet" href="../css/pages/auth.css?v=6" />
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
@@ -48,15 +48,80 @@
 
       <!-- Kolom Kanan: Card Form -->
       <div class="auth-form-side">
-        <div class="auth-card">
+        <div class="auth-card auth-card-register">
           <div class="auth-card-header">
             <h2>Daftar Akun Warga</h2>
-            <p>Lengkapi data Anda untuk mendaftar akun layanan digital RW 16.</p>
+            <p>Lengkapi biodata inti Anda untuk membuat akun &amp; mempercepat pengajuan surat.</p>
           </div>
 
           <div id="error-message" class="auth-alert error" style="display: none;"></div>
 
           <form id="register-form" class="auth-form">
+            <div class="form-group">
+              <label for="nama-lengkap">Nama Lengkap</label>
+              <div class="input-icon-wrapper">
+                <i class="fas fa-user input-icon"></i>
+                <input
+                  type="text"
+                  id="nama-lengkap"
+                  placeholder="Sesuai KTP"
+                  required
+                  autocomplete="name"
+                />
+              </div>
+            </div>
+
+            <div class="auth-form-grid-2">
+              <div class="form-group">
+                <label for="nik">NIK (16 Digit)</label>
+                <div class="input-icon-wrapper">
+                  <i class="fas fa-id-card input-icon"></i>
+                  <input
+                    type="text"
+                    id="nik"
+                    placeholder="16 digit angka"
+                    inputmode="numeric"
+                    minlength="16"
+                    maxlength="16"
+                    pattern="[0-9]{16}"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="rt">Nomor RT</label>
+                <div class="input-icon-wrapper">
+                  <i class="fas fa-house input-icon"></i>
+                  <select id="rt" class="auth-select" required>
+                    <option value="" disabled selected>Pilih RT</option>
+                    <option value="RT 01">RT 01</option>
+                    <option value="RT 02">RT 02</option>
+                    <option value="RT 03">RT 03</option>
+                    <option value="RT 04">RT 04</option>
+                    <option value="RT 05">RT 05</option>
+                    <option value="RT 06">RT 06</option>
+                    <option value="RT 07">RT 07</option>
+                    <option value="RT 08">RT 08</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="no-hp">No. HP / WhatsApp</label>
+              <div class="input-icon-wrapper">
+                <i class="fas fa-phone input-icon"></i>
+                <input
+                  type="tel"
+                  id="no-hp"
+                  placeholder="Contoh: 081234567890"
+                  required
+                  autocomplete="tel"
+                />
+              </div>
+            </div>
+
             <div class="form-group">
               <label for="email">Email</label>
               <div class="input-icon-wrapper">
@@ -64,7 +129,7 @@
                 <input
                   type="email"
                   id="email"
-                  placeholder="Masukkan email Anda"
+                  placeholder="Masukkan email aktif Anda"
                   required
                   autocomplete="email"
                 />
@@ -78,7 +143,8 @@
                 <input
                   type="password"
                   id="password"
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Min. 6 karakter &amp; 1 huruf besar"
+                  minlength="6"
                   required
                   autocomplete="new-password"
                 />
@@ -91,6 +157,9 @@
                   <i class="fas fa-eye"></i>
                 </button>
               </div>
+              <small class="field-helper-text">
+                Minimal 6 karakter dan mengandung minimal <strong>1 huruf besar</strong> (tanpa wajib simbol).
+              </small>
             </div>
 
             <button type="submit" id="register-submit-btn" class="auth-submit-btn">
@@ -107,7 +176,7 @@
       </div>
     </div>
 
-    <script src="../js/register.js?v=3" type="module"></script>
+    <script src="../js/register.js?v=4" type="module"></script>
     <script>
       // Toggle visibilitas password
       const toggleBtn = document.getElementById("toggle-register-password");

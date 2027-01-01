@@ -50,6 +50,14 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
+// Sensor NIK demi privasi (contoh: 3273261010020001 -> 327*************)
+function maskNik(nik) {
+  const digits = String(nik ?? "").replace(/\D/g, "");
+  if (!digits) return "-";
+  if (digits.length <= 3) return "*".repeat(digits.length);
+  return digits.slice(0, 3) + "*".repeat(digits.length - 3);
+}
+
 function showToast(message, type = "success") {
   if (!toastEl) return;
   toastEl.style.display = "inline-flex";
@@ -151,8 +159,7 @@ function getFilteredUsers() {
     if (!keyword) return true;
     return (
       u.email.toLowerCase().includes(keyword) ||
-      u.namaLengkap.toLowerCase().includes(keyword) ||
-      u.nik.toLowerCase().includes(keyword)
+      u.namaLengkap.toLowerCase().includes(keyword)
     );
   });
 }
@@ -234,7 +241,7 @@ function renderUsersTable() {
             </div>
           </td>
           <td>
-            <div>${u.nik ? escapeHtml(u.nik) : "-"}</div>
+            <div title="NIK disensor untuk menjaga privasi pengguna">${u.nik ? escapeHtml(maskNik(u.nik)) : "-"}</div>
             <div class="user-name-sub">${u.noHp ? escapeHtml(u.noHp) : "-"}</div>
           </td>
           <td>${roleBadge}</td>

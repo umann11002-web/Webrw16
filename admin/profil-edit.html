@@ -62,11 +62,15 @@
               <input type="email" id="profile-email" disabled />
             </div>
             <div class="form-group">
-              <label for="profile-nik">NIK</label>
+              <label for="profile-nik">NIK (16 Digit)</label>
               <input
                 type="text"
                 id="profile-nik"
-                placeholder="Masukkan 16 digit NIK Anda"
+                placeholder="Masukkan tepat 16 digit angka NIK"
+                inputmode="numeric"
+                minlength="16"
+                maxlength="16"
+                pattern="[0-9]{16}"
                 required
               />
             </div>
@@ -75,9 +79,67 @@
               <input
                 type="text"
                 id="profile-nama"
-                placeholder="Masukkan nama lengkap Anda"
+                placeholder="Sesuai KTP"
                 required
               />
+            </div>
+            <div class="form-group">
+              <label for="profile-jenis-kelamin">Jenis Kelamin</label>
+              <select id="profile-jenis-kelamin">
+                <option value="">-- Pilih --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="profile-tempat-lahir">Tempat Lahir</label>
+              <input
+                type="text"
+                id="profile-tempat-lahir"
+                placeholder="Contoh: Cimahi"
+              />
+            </div>
+            <div class="form-group">
+              <label for="profile-tanggal-lahir">Tanggal Lahir</label>
+              <input type="date" id="profile-tanggal-lahir" />
+            </div>
+            <div class="form-group">
+              <label for="profile-agama">Agama</label>
+              <select id="profile-agama">
+                <option value="">-- Pilih --</option>
+                <option value="Islam">Islam</option>
+                <option value="Kristen">Kristen</option>
+                <option value="Katolik">Katolik</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Buddha">Buddha</option>
+                <option value="Konghucu">Konghucu</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="profile-pekerjaan">Pekerjaan</label>
+              <input
+                type="text"
+                id="profile-pekerjaan"
+                placeholder="Contoh: Pelajar / Wiraswasta"
+              />
+            </div>
+            <div class="form-group">
+              <label for="profile-status-perkawinan">Status Perkawinan</label>
+              <select id="profile-status-perkawinan">
+                <option value="">-- Pilih --</option>
+                <option value="Belum Kawin">Belum Kawin</option>
+                <option value="Kawin">Kawin</option>
+                <option value="Cerai Hidup">Cerai Hidup</option>
+                <option value="Cerai Mati">Cerai Mati</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="profile-kewarganegaraan">Kewarganegaraan</label>
+              <select id="profile-kewarganegaraan">
+                <option value="">-- Pilih --</option>
+                <option value="WNI">WNI</option>
+                <option value="WNA">WNA</option>
+              </select>
             </div>
             <div class="form-group">
               <label for="profile-alamat">Alamat Lengkap</label>
@@ -88,7 +150,21 @@
               ></textarea>
             </div>
             <div class="form-group">
-              <label for="profile-nohp">No. HP</label>
+              <label for="profile-rt">Nomor RT</label>
+              <select id="profile-rt" required>
+                <option value="" disabled selected>-- Pilih RT --</option>
+                <option value="RT 01">RT 01</option>
+                <option value="RT 02">RT 02</option>
+                <option value="RT 03">RT 03</option>
+                <option value="RT 04">RT 04</option>
+                <option value="RT 05">RT 05</option>
+                <option value="RT 06">RT 06</option>
+                <option value="RT 07">RT 07</option>
+                <option value="RT 08">RT 08</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="profile-nohp">No. HP / WhatsApp</label>
               <input
                 type="tel"
                 id="profile-nohp"
@@ -147,6 +223,6 @@
       </a>
     </nav>
     <script src="../js/script.js" type="module"></script>
-    <script src="../js/profil-edit.js" type="module"></script>
+    <script src="../js/profil-edit.js?v=2" type="module"></script>
   </body>
 </html>

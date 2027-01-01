@@ -826,3 +826,46 @@
 .verify-ghost-btn:hover {
   color: #dc2626;
 }
+
+/* --- Extended Register Form Styles --- */
+.auth-card-register {
+  max-width: 480px;
+  padding: 2.25rem 2.2rem;
+}
+
+.auth-form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.auth-select {
+  width: 100%;
+  padding: 0.85rem 0.9rem 0.85rem 2.75rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  color: #0f172a;
+  background-color: #ffffff;
+  font-family: inherit;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-select:focus {
+  outline: none;
+  border-color: #0f172a;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+}
+
+.field-helper-text {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+  .auth-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

@@ -3,7 +3,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebas
 import {
   getAuth,
   createUserWithEmailAndPassword,
-  signOut,
 } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
 import {
   getFirestore,
@@ -27,12 +26,32 @@ const auth = getAuth(app);
 auth.languageCode = "id";
 const db = getFirestore(app);
 
-// === FUNGSI UNTUK PROSES REGISTRASI ===
+// === ELEMEN FORM REGISTRASI ===
 const registerForm = document.getElementById("register-form");
+const namaInput = document.getElementById("nama-lengkap");
+const nikInput = document.getElementById("nik");
+const rtInput = document.getElementById("rt");
+const noHpInput = document.getElementById("no-hp");
 const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const errorMessage = document.getElementById("error-message");
 const submitBtn = document.getElementById("register-submit-btn");
+
+// Pastikan NIK hanya angka & maksimal 16 digit saat diketik
+nikInput?.addEventListener("input", () => {
+  nikInput.value = nikInput.value.replace(/\D/g, "").slice(0, 16);
+});
+
+noHpInput?.addEventListener("input", () => {
+  noHpInput.value = noHpInput.value.replace(/[^\d+]/g, "").slice(0, 15);
+});
+
+function showError(msg) {
+  if (errorMessage) {
+    errorMessage.textContent = msg;
+    errorMessage.style.display = "block";
+  }
+}
 
 async function sendVerificationViaServer(idToken) {
   const res = await fetch("/.netlify/functions/send-auth-email", {
@@ -50,12 +69,36 @@ async function sendVerificationViaServer(idToken) {
 
 registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+
+  const namaLengkap = namaInput ? namaInput.value.trim() : "";
+  const nik = nikInput ? nikInput.value.replace(/\D/g, "") : "";
+  const rt = rtInput ? rtInput.value : "";
+  const noHp = noHpInput ? noHpInput.value.trim() : "";
   const email = emailInput.value.trim();
   const password = passwordInput.value;
 
   if (errorMessage) {
     errorMessage.style.display = "none";
     errorMessage.textContent = "";
+  }
+
+  // Validasi NIK wajib tepat 16 digit angka
+  if (!/^\d{16}$/.test(nik)) {
+    showError("NIK harus terdiri dari tepat 16 digit angka.");
+    nikInput?.focus();
+    return;
+  }
+
+  // Validasi kata sandi: minimal 6 karakter & minimal 1 huruf besar (tanpa wajib simbol)
+  if (password.length < 6) {
+    showError("Kata sandi minimal terdiri dari 6 karakter.");
+    passwordInput?.focus();
+    return;
+  }
+  if (!/[A-Z]/.test(password)) {
+    showError("Kata sandi harus mengandung minimal 1 huruf besar (A-Z).");
+    passwordInput?.focus();
+    return;
   }
 
   if (submitBtn) {
@@ -75,11 +118,15 @@ registerForm.addEventListener("submit", async (e) => {
     const user = userCredential.user;
     accountCreated = true;
 
-    // 2. Buat dokumen baru di koleksi 'users' dengan role 'warga' & wajib verifikasi
+    // 2. Buat dokumen baru di koleksi 'users' (langsung tersambung ke Profil & Layanan)
     await setDoc(doc(db, "users", user.uid), {
       email: user.email,
       role: "warga",
       emailVerificationRequired: true,
+      namaLengkap,
+      nik,
+      rt,
+      noHp,
     });
 
     // 3. Ambil ID Token lalu kirim email verifikasi custom lewat Netlify Function + Gmail
@@ -91,8 +138,6 @@ registerForm.addEventListener("submit", async (e) => {
   } catch (error) {
     console.error("Registrasi Gagal:", error.message);
 
-    // Jika akun sudah terlanjur dibuat tetapi pengiriman email gagal,
-    // tetap arahkan ke layar tunggu verifikasi agar user bisa langsung klik "Kirim Ulang"
     if (accountCreated) {
       window.location.href = "../admin/verify-email.html?from=register&email_failed=1";
       return;
@@ -102,15 +147,12 @@ registerForm.addEventListener("submit", async (e) => {
     if (error.code === "auth/email-already-in-use") {
       msg = "Email ini sudah terdaftar. Silakan login.";
     } else if (error.code === "auth/weak-password") {
-      msg = "Password terlalu lemah. Gunakan minimal 6 karakter.";
+      msg = "Password terlalu lemah. Gunakan minimal 6 karakter dan 1 huruf besar.";
     } else if (error.code === "auth/invalid-email") {
       msg = "Format email tidak valid.";
     }
 
-    if (errorMessage) {
-      errorMessage.textContent = msg;
-      errorMessage.style.display = "block";
-    }
+    showError(msg);
 
     if (submitBtn) {
       submitBtn.disabled = false;

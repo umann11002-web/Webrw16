@@ -160,7 +160,13 @@ async function tampilkanPengajuan(filterValue = "semua") {
       const statusClass = getStatusClass(data.status);
       const statusBadge = `<span class="status-badge ${statusClass}">${data.status}</span>`;
       
-      const row = `<tr><td>${tanggal}</td><td>${data.userEmail}</td><td>${data.jenisSurat}</td><td>${data.keperluan}</td><td>${statusBadge}</td><td>${aksiAwalHTML}</td><td>${aksiLanjutanHTML}<button class="action-btn btn-delete" data-id="${docId}" title="Hapus Pengajuan" style="margin-top:5px; background:#ef4444;"><i class="fas fa-trash"></i> Hapus</button></td></tr>`;
+      // Penanda jika diajukan atas nama keluarga / warga lain
+      const pemohonCellHTML =
+        data.atasNamaSendiri === false
+          ? `${data.userEmail}<br><span style="display:inline-block;margin-top:3px;padding:2px 7px;border-radius:999px;font-size:0.72rem;font-weight:600;background:#fef3c7;color:#92400e;">a.n. ${data.hubunganPemohon || "Keluarga/Lainnya"} (${data.namaLengkap || "-"})</span>`
+          : `${data.userEmail}`;
+
+      const row = `<tr><td>${tanggal}</td><td>${pemohonCellHTML}</td><td>${data.jenisSurat}</td><td>${data.keperluan}</td><td>${statusBadge}</td><td>${aksiAwalHTML}</td><td>${aksiLanjutanHTML}<button class="action-btn btn-delete" data-id="${docId}" title="Hapus Pengajuan" style="margin-top:5px; background:#ef4444;"><i class="fas fa-trash"></i> Hapus</button></td></tr>`;
       tableBody.innerHTML += row;
     });
     // Event listener ditangani oleh event delegation di DOMContentLoaded — tidak perlu addEventListenersToButtons()
@@ -237,10 +243,17 @@ function openModal(docId) {
   getDoc(doc(db, "pengajuanSurat", docId)).then((snap) => {
     if (snap.exists()) {
       const d = snap.data();
+      const rawNik = String(d.nik || "").replace(/\D/g, "");
+      const maskedNik = rawNik.length > 3 ? rawNik.slice(0, 3) + "*".repeat(rawNik.length - 3) : (rawNik ? "****" : "-");
+      const familyNote =
+        d.atasNamaSendiri === false
+          ? `<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:6px 10px;border-radius:6px;margin-bottom:8px;font-size:0.8rem;"><b>Diajukan untuk:</b> ${d.hubunganPemohon || "Keluarga/Warga Lain"} (pastikan KTP sesuai!)</div>`
+          : "";
       previewEl.innerHTML = `
+        ${familyNote}
         <strong style="color:#0f172a;font-size:0.95rem;">Data yang akan dicetak ke surat:</strong><br>
         <b>Nama Lengkap:</b> ${d.namaLengkap || '-'}<br>
-        <b>NIK/KTP:</b> ${d.nik || '-'}<br>
+        <b>NIK/KTP:</b> ${maskedNik} <small style="color:#64748b;">(disensor di layar, tercetak lengkap di PDF)</small><br>
         <b>Jenis Kelamin:</b> ${d.jenisKelamin || '-'}<br>
         <b>Tempat, Tgl Lahir:</b> ${d.tempatLahir || '-'}, ${d.tanggalLahir || '-'}<br>
         <b>Agama:</b> ${d.agama || '-'}<br>

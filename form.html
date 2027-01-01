@@ -73,6 +73,74 @@
         text-align: center;
         font-weight: 600;
       }
+      .applicant-mode-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .mode-option-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        padding: 0.85rem;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 8px;
+        cursor: pointer;
+        background: #ffffff;
+        transition: border-color 0.2s, background-color 0.2s;
+      }
+      .mode-option-card.active {
+        border-color: var(--primary-green);
+        background: #f0fdf4;
+      }
+      .mode-option-card input[type="radio"] {
+        width: auto;
+        margin-top: 3px;
+        accent-color: var(--primary-green);
+      }
+      .mode-option-title {
+        display: block;
+        font-weight: 600;
+        font-size: 0.92rem;
+        color: #0f172a;
+      }
+      .mode-option-sub {
+        display: block;
+        font-size: 0.78rem;
+        color: #64748b;
+        margin-top: 2px;
+        line-height: 1.35;
+      }
+      .profile-sync-banner {
+        margin-bottom: 1.25rem;
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        line-height: 1.45;
+        background: #eff6ff;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+      }
+      .profile-sync-banner.family-mode {
+        background: #fffbeb;
+        color: #92400e;
+        border-color: #fde68a;
+      }
+      .profile-sync-banner a {
+        color: #0369a1;
+        font-weight: 600;
+      }
+      .field-locked {
+        background-color: #f1f5f9 !important;
+        color: #334155 !important;
+        cursor: not-allowed;
+      }
+      @media (max-width: 520px) {
+        .applicant-mode-group {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
   <body>
@@ -86,12 +154,48 @@
 
         <form id="surat-form">
           <div class="form-group">
+            <label>Ajukan Surat Untuk:</label>
+            <div class="applicant-mode-group">
+              <label class="mode-option-card active" id="mode-card-self">
+                <input type="radio" name="applicant-mode" value="self" checked />
+                <span>
+                  <span class="mode-option-title">Diri Sendiri</span>
+                  <span class="mode-option-sub">Biodata otomatis terisi dari Profil akun Anda</span>
+                </span>
+              </label>
+              <label class="mode-option-card" id="mode-card-family">
+                <input type="radio" name="applicant-mode" value="family" />
+                <span>
+                  <span class="mode-option-title">Keluarga / Warga Lain</span>
+                  <span class="mode-option-sub">Bantu ajukan untuk orang tua, kakek/nenek, dll (wajib KTP pemohon)</span>
+                </span>
+              </label>
+            </div>
+            <div id="mode-info-banner" class="profile-sync-banner">
+              <i class="fas fa-id-badge"></i> Data yang sudah tersedia di Profil akan otomatis ditempel &amp; dikunci. Ingin ubah biodata? <a href="admin/profil-edit.html">Edit Profil</a>.
+            </div>
+          </div>
+
+          <div class="form-group" id="hubungan-group" style="display: none;">
+            <label for="hubungan-pemohon">Hubungan Anda dengan Pemohon <span style="color:#dc2626;">*</span></label>
+            <select id="hubungan-pemohon">
+              <option value="" disabled selected>-- Pilih Hubungan --</option>
+              <option value="Orang Tua / Mertua">Orang Tua / Mertua</option>
+              <option value="Kakek / Nenek">Kakek / Nenek</option>
+              <option value="Suami / Istri">Suami / Istri</option>
+              <option value="Anak">Anak</option>
+              <option value="Saudara">Saudara</option>
+              <option value="Tetangga / Warga Lain">Tetangga / Warga Lain</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label for="nama-lengkap">Nama Lengkap</label>
             <input type="text" id="nama-lengkap" placeholder="Sesuai KTP" required />
           </div>
           <div class="form-group">
-            <label for="nik">NIK / No. KTP</label>
-            <input type="text" id="nik" placeholder="16 digit NIK" maxlength="16" required />
+            <label for="nik">NIK / No. KTP (16 Digit)</label>
+            <input type="text" id="nik" placeholder="Tepat 16 digit angka NIK" inputmode="numeric" minlength="16" maxlength="16" pattern="[0-9]{16}" required />
           </div>
           <div class="form-group">
             <label for="jenis-kelamin">Jenis Kelamin</label>
@@ -172,14 +276,14 @@
           </div>
           <div class="form-group">
             <label for="file-persyaratan">
-              Upload File Persyaratan <span style="color:#64748b; font-weight:400;">(Opsional — PDF/JPG, jadikan 1 file)</span>
+              Upload File Persyaratan <span id="file-label-badge" style="color:#64748b; font-weight:400;">(Opsional — PDF/JPG, jadikan 1 file)</span>
             </label>
             <input
               type="file"
               id="file-persyaratan"
               accept=".pdf,.jpg,.jpeg,.png"
             />
-            <small style="color:#64748b;">Lampirkan foto KTP/KK sebagai bukti identitas. Jika belum ada, bisa dikirim nanti via WhatsApp ke pengurus RW.</small>
+            <small id="file-helper-text" style="color:#64748b;">Lampirkan foto KTP/KK sebagai bukti identitas. Jika belum ada, bisa dikirim nanti via WhatsApp ke pengurus RW.</small>
           </div>
           <button type="submit" class="submit-btn" id="submit-btn">
             Ajukan Surat
@@ -217,6 +321,6 @@
     </div>
 
     <!-- Memuat skrip untuk halaman ini -->
-    <script src="js/form-handler.js" type="module"></script>
+    <script src="js/form-handler.js?v=2" type="module"></script>
   </body>
 </html>

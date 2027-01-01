@@ -24,10 +24,19 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Elemen UI
 const profileForm = document.getElementById("profile-form");
 const saveBtn = document.getElementById("save-profile-btn");
 const saveStatus = document.getElementById("save-status");
+const nikInput = document.getElementById("profile-nik");
+const noHpInput = document.getElementById("profile-nohp");
+
+nikInput?.addEventListener("input", () => {
+  nikInput.value = nikInput.value.replace(/\D/g, "").slice(0, 16);
+});
+
+noHpInput?.addEventListener("input", () => {
+  noHpInput.value = noHpInput.value.replace(/[^\d+]/g, "").slice(0, 15);
+});
 
 let currentUser = null;
 
@@ -56,21 +65,36 @@ onAuthStateChanged(auth, async (user) => {
 async function loadUserProfile(uid) {
   const userRef = doc(db, "users", uid);
   const docSnap = await getDoc(userRef);
+  document.getElementById("profile-email").value = currentUser.email;
+
   if (docSnap.exists()) {
     const data = docSnap.data();
-    document.getElementById("profile-email").value = currentUser.email;
     document.getElementById("profile-nik").value = data.nik || "";
     document.getElementById("profile-nama").value = data.namaLengkap || "";
+    document.getElementById("profile-jenis-kelamin").value = data.jenisKelamin || "";
+    document.getElementById("profile-tempat-lahir").value = data.tempatLahir || "";
+    document.getElementById("profile-tanggal-lahir").value = data.tanggalLahir || "";
+    document.getElementById("profile-agama").value = data.agama || "";
+    document.getElementById("profile-pekerjaan").value = data.pekerjaan || "";
+    document.getElementById("profile-status-perkawinan").value = data.statusPerkawinan || "";
+    document.getElementById("profile-kewarganegaraan").value = data.kewarganegaraan || "";
     document.getElementById("profile-alamat").value = data.alamat || "";
+    document.getElementById("profile-rt").value = data.rt || "";
     document.getElementById("profile-nohp").value = data.noHp || "";
-  } else {
-    document.getElementById("profile-email").value = currentUser.email;
   }
 }
 
-// Event listener untuk menyimpan form
 profileForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const nik = document.getElementById("profile-nik").value.replace(/\D/g, "");
+
+  if (!/^\d{16}$/.test(nik)) {
+    saveStatus.textContent = "NIK harus terdiri dari tepat 16 digit angka.";
+    saveStatus.style.color = "#dc2626";
+    nikInput?.focus();
+    return;
+  }
+
   saveBtn.disabled = true;
   saveBtn.textContent = "Menyimpan...";
   saveStatus.textContent = "";
@@ -78,22 +102,29 @@ profileForm.addEventListener("submit", async (e) => {
   try {
     const userRef = doc(db, "users", currentUser.uid);
     const dataToSave = {
-      nik: document.getElementById("profile-nik").value,
-      namaLengkap: document.getElementById("profile-nama").value,
-      alamat: document.getElementById("profile-alamat").value,
-      noHp: document.getElementById("profile-nohp").value,
+      nik,
+      namaLengkap: document.getElementById("profile-nama").value.trim(),
+      jenisKelamin: document.getElementById("profile-jenis-kelamin").value,
+      tempatLahir: document.getElementById("profile-tempat-lahir").value.trim(),
+      tanggalLahir: document.getElementById("profile-tanggal-lahir").value,
+      agama: document.getElementById("profile-agama").value,
+      pekerjaan: document.getElementById("profile-pekerjaan").value.trim(),
+      statusPerkawinan: document.getElementById("profile-status-perkawinan").value,
+      kewarganegaraan: document.getElementById("profile-kewarganegaraan").value,
+      alamat: document.getElementById("profile-alamat").value.trim(),
+      rt: document.getElementById("profile-rt").value,
+      noHp: document.getElementById("profile-nohp").value.trim(),
     };
 
-    // Gunakan setDoc dengan merge: true agar tidak menghapus field lain (seperti fotoUrl dan role)
+    // Gunakan merge: true agar field role, email, fotoUrl tetap aman
     await setDoc(userRef, dataToSave, { merge: true });
 
     saveStatus.textContent = "Biodata berhasil diperbarui!";
     saveStatus.style.color = "green";
 
-    // Arahkan kembali ke halaman profil setelah 2 detik
     setTimeout(() => {
       window.location.href = "../admin/profil.html";
-    }, 2000);
+    }, 1500);
   } catch (error) {
     console.error("Error menyimpan profil:", error);
     saveStatus.textContent = `Gagal: ${error.message}`;
