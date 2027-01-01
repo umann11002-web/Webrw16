@@ -37,6 +37,8 @@ const passwordInput = document.getElementById("password");
 const errorMessage = document.getElementById("error-message");
 const submitBtn = document.getElementById("register-submit-btn");
 
+const passwordHelperText = document.getElementById("password-helper-text");
+
 // Pastikan NIK hanya angka & maksimal 16 digit saat diketik
 nikInput?.addEventListener("input", () => {
   nikInput.value = nikInput.value.replace(/\D/g, "").slice(0, 16);
@@ -45,6 +47,63 @@ nikInput?.addEventListener("input", () => {
 noHpInput?.addEventListener("input", () => {
   noHpInput.value = noHpInput.value.replace(/[^\d+]/g, "").slice(0, 15);
 });
+
+// Validasi password langsung (tooltip native seperti NIK + indikator teks)
+function validatePasswordField() {
+  if (!passwordInput) return true;
+  const val = passwordInput.value;
+  const hasMinLen = val.length >= 8;
+  const hasUpper = /[A-Z]/.test(val);
+
+  if (val.length === 0) {
+    passwordInput.setCustomValidity("");
+    if (passwordHelperText) {
+      passwordHelperText.style.color = "#64748b";
+      passwordHelperText.innerHTML =
+        'Minimal <strong>8 karakter</strong> dan mengandung minimal <strong>1 huruf besar (A-Z)</strong> (tanpa wajib simbol).';
+    }
+    return false;
+  }
+
+  if (!hasMinLen && !hasUpper) {
+    passwordInput.setCustomValidity(
+      "Kata sandi minimal 8 karakter dan wajib mengandung minimal 1 huruf besar (A-Z)."
+    );
+    if (passwordHelperText) {
+      passwordHelperText.style.color = "#dc2626";
+      passwordHelperText.textContent =
+        "✖ Minimal 8 karakter dan minimal 1 huruf besar (A-Z).";
+    }
+    return false;
+  }
+  if (!hasMinLen) {
+    passwordInput.setCustomValidity("Kata sandi minimal terdiri dari 8 karakter.");
+    if (passwordHelperText) {
+      passwordHelperText.style.color = "#dc2626";
+      passwordHelperText.textContent = `✖ Kurang ${8 - val.length} karakter lagi (minimal 8 karakter).`;
+    }
+    return false;
+  }
+  if (!hasUpper) {
+    passwordInput.setCustomValidity(
+      "Kata sandi wajib mengandung minimal 1 huruf besar (A-Z)."
+    );
+    if (passwordHelperText) {
+      passwordHelperText.style.color = "#dc2626";
+      passwordHelperText.textContent = "✖ Tambahkan minimal 1 huruf besar (A-Z).";
+    }
+    return false;
+  }
+
+  passwordInput.setCustomValidity("");
+  if (passwordHelperText) {
+    passwordHelperText.style.color = "#16a34a";
+    passwordHelperText.textContent = "✓ Kata sandi sudah sesuai syarat.";
+  }
+  return true;
+}
+
+passwordInput?.addEventListener("input", validatePasswordField);
 
 function showError(msg) {
   if (errorMessage) {
@@ -89,15 +148,9 @@ registerForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  // Validasi kata sandi: minimal 6 karakter & minimal 1 huruf besar (tanpa wajib simbol)
-  if (password.length < 6) {
-    showError("Kata sandi minimal terdiri dari 6 karakter.");
-    passwordInput?.focus();
-    return;
-  }
-  if (!/[A-Z]/.test(password)) {
-    showError("Kata sandi harus mengandung minimal 1 huruf besar (A-Z).");
-    passwordInput?.focus();
+  // Validasi kata sandi: minimal 8 karakter & minimal 1 huruf besar (tanpa wajib simbol)
+  if (!validatePasswordField()) {
+    passwordInput?.reportValidity();
     return;
   }
 
@@ -147,7 +200,7 @@ registerForm.addEventListener("submit", async (e) => {
     if (error.code === "auth/email-already-in-use") {
       msg = "Email ini sudah terdaftar. Silakan login.";
     } else if (error.code === "auth/weak-password") {
-      msg = "Password terlalu lemah. Gunakan minimal 6 karakter dan 1 huruf besar.";
+      msg = "Password terlalu lemah. Gunakan minimal 8 karakter dan 1 huruf besar.";
     } else if (error.code === "auth/invalid-email") {
       msg = "Format email tidak valid.";
     }

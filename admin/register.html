@@ -143,8 +143,10 @@
                 <input
                   type="password"
                   id="password"
-                  placeholder="Min. 6 karakter &amp; 1 huruf besar"
-                  minlength="6"
+                  placeholder="Min. 8 karakter &amp; 1 huruf besar"
+                  minlength="8"
+                  pattern="(?=.*[A-Z]).{8,}"
+                  title="Kata sandi minimal 8 karakter dan wajib mengandung minimal 1 huruf besar (A-Z)."
                   required
                   autocomplete="new-password"
                 />
@@ -157,8 +159,8 @@
                   <i class="fas fa-eye"></i>
                 </button>
               </div>
-              <small class="field-helper-text">
-                Minimal 6 karakter dan mengandung minimal <strong>1 huruf besar</strong> (tanpa wajib simbol).
+              <small class="field-helper-text" id="password-helper-text">
+                Minimal <strong>8 karakter</strong> dan mengandung minimal <strong>1 huruf besar (A-Z)</strong> (tanpa wajib simbol).
               </small>
             </div>
 
@@ -176,7 +178,7 @@
       </div>
     </div>
 
-    <script src="../js/register.js?v=4" type="module"></script>
+    <script src="../js/register.js?v=5" type="module"></script>
     <script>
       // Toggle visibilitas password
       const toggleBtn = document.getElementById("toggle-register-password");

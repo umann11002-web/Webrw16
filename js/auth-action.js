@@ -122,10 +122,63 @@ async function handleResetPassword() {
 
     const toggleBtn = document.getElementById("toggle-new-password");
     const newPassInput = document.getElementById("new-password");
+    const newPassHelper = document.getElementById("new-password-helper");
     const confirmPassInput = document.getElementById("confirm-password");
     const form = document.getElementById("reset-password-form");
     const errorEl = document.getElementById("reset-error");
     const submitBtn = document.getElementById("reset-submit-btn");
+
+    function validateNewPassword() {
+      const val = newPassInput.value;
+      const hasMinLen = val.length >= 8;
+      const hasUpper = /[A-Z]/.test(val);
+
+      if (val.length === 0) {
+        newPassInput.setCustomValidity("");
+        if (newPassHelper) {
+          newPassHelper.style.color = "#64748b";
+          newPassHelper.innerHTML =
+            'Minimal <strong>8 karakter</strong> dan mengandung minimal <strong>1 huruf besar (A-Z)</strong>.';
+        }
+        return false;
+      }
+      if (!hasMinLen && !hasUpper) {
+        newPassInput.setCustomValidity(
+          "Kata sandi minimal 8 karakter dan wajib mengandung minimal 1 huruf besar (A-Z)."
+        );
+        if (newPassHelper) {
+          newPassHelper.style.color = "#dc2626";
+          newPassHelper.textContent = "✖ Minimal 8 karakter dan minimal 1 huruf besar (A-Z).";
+        }
+        return false;
+      }
+      if (!hasMinLen) {
+        newPassInput.setCustomValidity("Kata sandi minimal terdiri dari 8 karakter.");
+        if (newPassHelper) {
+          newPassHelper.style.color = "#dc2626";
+          newPassHelper.textContent = `✖ Kurang ${8 - val.length} karakter lagi (minimal 8 karakter).`;
+        }
+        return false;
+      }
+      if (!hasUpper) {
+        newPassInput.setCustomValidity(
+          "Kata sandi wajib mengandung minimal 1 huruf besar (A-Z)."
+        );
+        if (newPassHelper) {
+          newPassHelper.style.color = "#dc2626";
+          newPassHelper.textContent = "✖ Tambahkan minimal 1 huruf besar (A-Z).";
+        }
+        return false;
+      }
+      newPassInput.setCustomValidity("");
+      if (newPassHelper) {
+        newPassHelper.style.color = "#16a34a";
+        newPassHelper.textContent = "✓ Kata sandi sudah sesuai syarat.";
+      }
+      return true;
+    }
+
+    newPassInput?.addEventListener("input", validateNewPassword);
 
     toggleBtn?.addEventListener("click", () => {
       const isPassword = newPassInput.type === "password";
@@ -145,19 +198,8 @@ async function handleResetPassword() {
       const newPassword = newPassInput.value;
       const confirmPassword = confirmPassInput.value;
 
-      if (newPassword.length < 6) {
-        if (errorEl) {
-          errorEl.textContent = "Kata sandi minimal terdiri dari 6 karakter.";
-          errorEl.style.display = "block";
-        }
-        return;
-      }
-
-      if (!/[A-Z]/.test(newPassword)) {
-        if (errorEl) {
-          errorEl.textContent = "Kata sandi harus mengandung minimal 1 huruf besar (A-Z).";
-          errorEl.style.display = "block";
-        }
+      if (!validateNewPassword()) {
+        newPassInput.reportValidity();
         return;
       }
 

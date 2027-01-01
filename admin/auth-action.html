@@ -66,8 +66,10 @@
                 <input
                   type="password"
                   id="new-password"
-                  placeholder="Min. 6 karakter &amp; 1 huruf besar"
-                  minlength="6"
+                  placeholder="Min. 8 karakter &amp; 1 huruf besar"
+                  minlength="8"
+                  pattern="(?=.*[A-Z]).{8,}"
+                  title="Kata sandi minimal 8 karakter dan wajib mengandung minimal 1 huruf besar (A-Z)."
                   required
                   autocomplete="new-password"
                 />
@@ -80,6 +82,9 @@
                   <i class="fas fa-eye"></i>
                 </button>
               </div>
+              <small class="field-helper-text" id="new-password-helper">
+                Minimal <strong>8 karakter</strong> dan mengandung minimal <strong>1 huruf besar (A-Z)</strong>.
+              </small>
             </div>
 
             <div class="form-group">
@@ -90,7 +95,7 @@
                   type="password"
                   id="confirm-password"
                   placeholder="Ketik ulang kata sandi baru"
-                  minlength="6"
+                  minlength="8"
                   required
                   autocomplete="new-password"
                 />
@@ -140,6 +145,6 @@
       </p>
     </div>
 
-    <script src="../js/auth-action.js?v=3" type="module"></script>
+    <script src="../js/auth-action.js?v=4" type="module"></script>
   </body>
 </html>
